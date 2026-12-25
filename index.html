@@ -35,6 +35,11 @@ button:disabled{opacity:.45;cursor:default}
 #hand b{font-size:15px;line-height:1.1}#hand span{font-size:13px;line-height:1.2;flex:1}
 #hand button{min-height:32px;padding:3px 8px;font-size:14px;background:var(--coral);color:#2a0a02;margin-top:3px}
 @media(max-width:620px){#mine{flex-direction:column;align-items:center}#hand{max-width:calc(100vw - 20px)}#seats div{font-size:13px;padding:3px 8px 3px 5px}#seats em s{width:9px;height:9px}}
+@media(max-width:620px),(max-height:520px){#low{gap:5px}#say{font-size:13px;line-height:1.3;padding:5px 11px;max-width:min(94vw,520px);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;line-clamp:4;overflow:hidden}
+ #acts{gap:6px}#acts button{font-size:14px;min-height:38px;padding:4px 12px}#mine{flex-direction:row;align-items:stretch;justify-content:center}
+ #goal{padding:3px 9px 3px 3px;gap:6px}#goal canvas{width:40px;height:40px}#goal b{font-size:15px}#goal span{font-size:11px}
+ #hand{max-width:calc(100vw - 150px)}#hand div{width:108px;padding:4px 7px 5px;border-top-width:5px}#hand b{font-size:13px}#hand span{font-size:11px}#hand button{min-height:28px;font-size:13px}
+ #seats{gap:3px}#seats div{font-size:12px;padding:2px 7px 2px 4px}#seats i{width:14px;height:14px}#tools button{font-size:13px;min-height:36px;padding:4px 10px}}
 #menu{position:fixed;inset:0;overflow:auto;display:flex;background:linear-gradient(90deg,#08202af2,#08202ac4 46%,#08202a00 80%)}
 #menu .in{margin:auto 0;width:min(560px,100%);padding:22px 20px 28px;color:#fff}
 #menu h1{font-size:clamp(40px,8vw,66px);margin:0 0 10px;color:var(--sun);max-width:9em}#menu p{margin:0 0 14px;max-width:50ch}
@@ -46,6 +51,10 @@ button:disabled{opacity:.45;cursor:default}
 .go{display:flex;flex-wrap:wrap;gap:9px;margin-bottom:10px}.go button{font-size:18px;min-height:54px}
 #bvr{background:var(--coral);color:#2a0a02}#bplay{background:var(--sun)}
 #vrnote{font-size:15px;opacity:.9}
+#bhost{background:#2fb3a0;color:#04201c}
+#net{margin:6px 0 4px;max-width:56ch}#net h2{font-size:20px;margin:10px 0 6px;color:var(--sun)}#net p{margin:0 0 8px}#net>button{display:block;width:100%;text-align:left;margin:0 0 7px;min-height:48px}#net .nn{font-weight:700}
+.nseats{display:grid;gap:4px;margin:0 0 10px}.nseats div{display:flex;gap:8px;align-items:center}.nseats i{width:16px;height:16px;border-radius:50%;flex:none;box-shadow:0 0 0 2px #fff6}
+#menu[data-net=host] .in>.go,#menu[data-net=guest] .in>.go,#menu[data-net=guest] :is(#rows,.opt){display:none}#menu :is(input,select):disabled{opacity:.75}
 details{margin-top:12px;max-width:56ch}summary{cursor:pointer;font-weight:700;padding:8px 0}li{margin:4px 0}ol,ul{margin:0;padding-left:22px}
 @media(max-width:700px){#menu{background:#08202ad4}}
 </style></head><body>
@@ -62,7 +71,8 @@ details{margin-top:12px;max-width:56ch}summary{cursor:pointer;font-weight:700;pa
   <p>Four elements lie hidden in a board of turning tiles. Roll the die, turn a tile to open a path, and collect every element before racing to the finish.</p>
   <div id="rows"></div>
   <div class="opt"><label>Elements to collect<select id="oel"><option value="2">2, quick</option><option value="3">3</option><option value="4" selected>4, full game</option></select></label><label>Board<select id="obd"><option value="0">Shuffled</option><option value="1">Classic layout</option></select></label></div>
-  <div class="go"><button id="bvr" disabled>Enter VR</button><button id="bplay">Play on this screen</button><button id="bres" hidden>Continue saved game</button></div>
+  <div class="go"><button id="bvr" disabled>Enter VR</button><button id="bplay">Play on this screen</button><button id="bhost" hidden>Host online game</button><button id="bres" hidden>Continue saved game</button></div>
+  <div id="net" hidden></div>
   <div id="vrnote">Looking for a headset…</div>
   <details><summary>How to play</summary><ol>
   <li><b>Roll.</b> The die sets how far you can move. Roll a 1 and you may cage a rival instead of moving. Roll a 6 and you may cage a rival and still move 3, even after moving.</li>
@@ -176,12 +186,14 @@ const PERK=[['Escape from cage','Leave the cage and play your turn as normal.',0
 /* ===== the rules ===== */
 const shuf=a=>{for(let i=a.length;i>1;){const j=Math.floor(Math.random()*i--);[a[i],a[j]]=[a[j],a[i]]}return a};
 const clone=g=>JSON.parse(JSON.stringify(g));
+const srnd=G=>{let t=G.rs=(G.rs+0x6D2B79F5)|0;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};
+const sshuf=(G,a)=>{for(let i=a.length;i>1;){const j=Math.floor(srnd(G)*i--);[a[i],a[j]]=[a[j],a[i]]}return a};
 const layout=classic=>{if(classic)return SET.map(([code,el,en],i)=>({code,el,en,r:CLASSIC[i]}));
  for(let k=0;;k++){const o=shuf(SET.map(([code,el,en])=>({code,el,en,r:Math.floor(Math.random()*4)})));const bad=o.some((t,i)=>t.el&&((i&3)<3&&o[i+1].el||i<12&&o[i+4].el))||o[15].el||o[0].el;if(!bad||k>400)return o}};
 const mkG=(pl,ne,classic)=>{const deck=shuf([...Array(33)].map((_,i)=>i%11)),G={tiles:layout(classic),pl:pl.map((p,i)=>({...p,id:i,node:START,goals:shuf([1,2,3,4]).slice(0,ne),got:0,perks:[],cage:-1})),cages:[[],[]],locks:[],last:[],deck,disc:[],turn:0,phase:'order',ord:pl.map((_,i)=>i),roll:0,base:0,rots:[],maxRot:1,arm:{},moved:false,win:-1,ne};
  for(const p of G.pl)drawP(G,p,1);return fixG(G)};
-const fixG=G=>{for(const[k,v]of[['used',0],['spent',[]],['cageOpt',false],['wallUsed',false],['borderUsed',false],['arm',{}],['rots',[]],['last',[]],['locks',[]]])if(G[k]==null)G[k]=v;return G};
-const drawP=(G,p,n)=>{for(let i=0;i<n;i++){if(!G.deck.length){G.deck=shuf(G.disc);G.disc=[]}if(G.deck.length)p.perks.push(G.deck.pop())}};
+const fixG=G=>{for(const[k,v]of[['rs',Math.random()*2**31|0],['used',0],['spent',[]],['cageOpt',false],['wallUsed',false],['borderUsed',false],['arm',{}],['rots',[]],['last',[]],['locks',[]]])if(G[k]==null)G[k]=v;return G};
+const drawP=(G,p,n)=>{for(let i=0;i<n;i++){if(!G.deck.length){G.deck=sshuf(G,G.disc);G.disc=[]}if(G.deck.length)p.perks.push(G.deck.pop())}};
 const goalNode=(G,p)=>{if(p.got>=p.goals.length)return FINISH;const t=G.tiles.findIndex(x=>x.el==p.goals[p.got]),q=G.tiles[t];return nodeOf(t,(q.en+q.r)%4)};
 const moveCap=G=>Math.max(0,G.base*(G.arm.double?2:1)-G.used),flags=(G,id)=>{const p=G.pl[id];return{wall:!!G.arm.wall&&!G.wallUsed,border:!!G.arm.border,fin:p.got>=p.goals.length}};
 const freeSlot=G=>G.cages.findIndex(c=>!c.length);
@@ -204,7 +216,7 @@ const usable=(G,id,t)=>{if(G.turn!=id||G.win>=0)return false;const ph=G.phase,a=
  switch(t){case P_ESC:return ph=='escape';case P_180:return ph=='turn'&&!a.r180&&G.rots.length<G.maxRot;case P_WALL:return pre&&!a.wall;case P_BORDER:return pre&&!a.border;case P_DOUBLE:return pre&&!a.double;
  case P_CAGE:return pre&&freeSlot(G)>=0&&cageTargets(G,id).length>0;case P_REV:return ph=='turn'&&!a.rev&&G.last.length>0&&G.rots.length<G.maxRot;case P_EXTRA:return ph=='turn'&&G.rots.length>0;case P_XTILE:return ph=='turn'&&G.maxRot<2;case P_LOCK:return pre&&G.locks.length<16;default:return false}};
 /* one move by one player; every change is recorded as an event to be played out on screen */
-const act=(id,a)=>{if(!G||G.win>=0||!idle()||G.turn!=id||G.phase=='order')return false;fixG(G);const p=G.pl[id],evs=[],E=e=>evs.push({ev:e,g:clone(G)});
+const actG=(id,a,force)=>{if(!G||G.win>=0||!force&&!idle()||G.turn!=id||G.phase=='order')return false;fixG(G);const p=G.pl[id],evs=[],E=e=>evs.push({ev:e,g:clone(G)});
  switch(a.a){
  case 'roll':{if(G.phase!='roll')return false;const v=clamp(a.v|0,1,6);G.roll=v;
   if(p.cage>=0){if(v==1){E({k:'roll',id,v});freeP(G,id);E({k:'free',id,why:1})}else if(p.perks.includes(P_ESC)){G.phase='escape';E({k:'roll',id,v})}else{E({k:'roll',id,v});const s=freeP(G,id);E({k:'free',id,why:0,slot:s});E(endTurn(G))}}
@@ -229,9 +241,12 @@ const act=(id,a)=>{if(!G||G.win>=0||!idle()||G.turn!=id||G.phase=='order')return
  case 'end':{if(G.phase!='turn'||!G.rots.length)return false;E(endTurn(G));break}
  default:return false}
  for(const e of evs)Q.push(e);save();return true};
+const act=(id,a)=>{if(NET.on&&!NET.host&&phase=='play'){if(!NET.started||id!=NET.seat||NET.pend)return false;const g0=G,q0=Q;let ok=false;try{G=clone(G);Q=[];ok=actG(id,a)}finally{G=g0;Q=q0}if(!ok)return false;
+  NET.pend={n:++NET.rq,t:clock};NET.room?.presence({rq:{n:NET.rq,a}}).catch(()=>{});uiDirty=true;return true}
+ const ok=actG(id,a);if(ok)netLog(['a',id,a]);return ok};
 /* who goes first: everyone rolls, ties roll again */
 const orderDone=vals=>{if(!G||G.phase!='order')return;const ids=G.ord,hi=Math.max(...vals),top=ids.filter((_,i)=>vals[i]==hi),e={k:'order',ids:ids.slice(),vals:vals.slice()};
- if(top.length>1){G.ord=top;e.tie=1}else{G.turn=top[0];newTurn(G);e.first=top[0]}Q.push({ev:e,g:clone(G)});save()};
+ if(top.length>1){G.ord=top;e.tie=1}else{G.turn=top[0];newTurn(G);e.first=top[0]}Q.push({ev:e,g:clone(G)});save();netLog(['o',vals.slice()])};
 
 /* ===== the computer players ===== */
 const tryRot=(G,t,d)=>{const H={...G,tiles:G.tiles.slice(),pl:G.pl.map(p=>({...p}))};H.tiles[t]={...G.tiles[t]};rotate(H,t,d);return H};
@@ -278,10 +293,10 @@ const snd={
 /* ===== game state on screen: G is what has been decided, SH is what is drawn ===== */
 let clock=0,phase='menu',G=null,SH=null,view=0,Q=[],cur=null,msg='',note='',cover=-1,uiDirty=true,parts=[],timers=[],sel=-1,mode=null,camTop=false,best=null,bestKey='',ne=4;
 const later=(t,f)=>timers.push({t:clock+t,f}),say=t=>{msg=t;uiDirty=true};
-const cp=()=>G.pl[G.turn],idle=()=>!cur&&!Q.length,locals=()=>G.pl.filter(p=>p.human);
-const mine=()=>phase=='play'&&G&&G.win<0&&idle()&&G.phase!='order'&&G.turn==view&&cp().human&&cover<0;
+const cp=()=>G.pl[G.turn],idle=()=>!cur&&!Q.length,locals=()=>G.pl.filter(p=>p.human&&(!NET.on||p.id==NET.seat));
+const mine=()=>phase=='play'&&G&&G.win<0&&idle()&&G.phase!='order'&&G.turn==view&&cp().human&&cover<0&&netMine();
 const who=(id,you,them)=>id==view&&G.pl[id].human&&cover<0&&phase=='play'?'You '+you:G.pl[id].name+' '+them;
-const store=()=>{try{return JSON.parse(localStorage.tupSave||'null')}catch(e){return null}},save=()=>{if(phase!='play')return;try{if(G.win>=0)localStorage.removeItem('tupSave');else localStorage.tupSave=JSON.stringify({g:G})}catch(e){}};
+const store=()=>{try{return JSON.parse(localStorage.tupSave||'null')}catch(e){return null}},save=()=>{if(phase!='play'||NET.on)return;try{if(G.win>=0)localStorage.removeItem('tupSave');else localStorage.tupSave=JSON.stringify({g:G})}catch(e){}};
 const play=a=>{audio();if(mine()&&act(view,a)){sel=a.a=='rot'?-1:sel;mode=null;uiDirty=true;return true}snd.no();return false};
 /* what the player is asked to do next */
 const prompt=()=>{const p=cp(),cap=moveCap(G),vr=!!xr;if(mode=='cage'||mode=='rcage')return'Tap a player on the board to cage them.';if(mode=='lock')return'Tap the tile you want to lock.';
@@ -297,21 +312,21 @@ const begun=()=>{sel=-1;mode=null;uiDirty=true;if(phase!='play')return;
  if(cover>=0){say((note?note+'\n':'')+`Pass to ${G.pl[cover].name}.`);return}
  if(p.id==view&&p.human){if(SH.phase=='roll'&&!SH.roll)snd.mine();say((note?note+'\n':'')+prompt())}else say((note?note+'\n':'')+`${p.name} is playing`)};
 /* the computer takes its turn one step at a time */
-const drive=()=>{if(!G||G.win>=0||!idle()||drive.b||rolling()||cover>=0)return;const quick=phase=='menu'?.45:1;
+const drive=()=>{if(NET.on&&!NET.host&&phase=='play')return;if(!G||G.win>=0||!idle()||drive.b||rolling()||cover>=0)return;const quick=phase=='menu'?.45:1;
  if(G.phase=='order'){drive.b=true;later(.9*quick,()=>{drive.b=false;if(G.phase=='order'&&!rolling())throwDice(G.ord.map(i=>G.pl[i].c),orderDone)});return}
  const p=cp();if(p.human)return;drive.b=true;const g=G,step=(t,f)=>later(t*quick,()=>{drive.b=false;if(G!=g||cp()!=p)return;f()});
  if(G.phase=='roll'){return step(.7,()=>throwDice([p.c],v=>act(p.id,{a:'roll',v:v[0]})))}
  if(G.phase=='escape')return step(.7,()=>act(p.id,{a:'escape',use:1}));
  if(G.phase=='extra')return step(.8,()=>act(p.id,{a:'extra',use:1}));
  if(G.phase=='turn'){if(!p.cd&&canCage(G,p.id)){p.cd=1;const c=aiCage(G,p.id);if(c)return step(.8,()=>act(p.id,c))}if(!p.plan)p.plan=aiPlan(G,p.id);const s=p.plan.shift();if(!s){delete p.plan;return step(.3,()=>act(p.id,{a:'end'})||act(p.id,{a:'move',n:p.node}))}
-  if(s.a=='rot'){step(.55,()=>{sel=s.t;later(.45*quick,()=>{sel=-1;if(!act(p.id,s)){delete p.plan;act(p.id,{a:'rot',t:s.t,d:-s.d})||fallback(p)}})});return}
+  if(s.a=='rot'){step(.55,()=>{sel=s.t;drive.b=true;later(.45*quick,()=>{drive.b=false;sel=-1;if(G!=g||cp()!=p)return;if(!act(p.id,s)){delete p.plan;act(p.id,{a:'rot',t:s.t,d:-s.d})||fallback(p)}})});return}
   step(s.a=='move'?.4:.6,()=>{if(s.a=='move'||s.a=='end')delete p.plan;if(!act(p.id,s)){if(s.a=='move'||s.a=='end'){fallback(p)}}})}};
 const fallback=p=>{delete p.plan;if(!G.rots.length){for(let t=0;t<16;t++)for(const d of[1,-1])if(act(p.id,{a:'rot',t,d}))return}act(p.id,{a:'end'})};
 const stage=()=>{Q=[];cur=null;SH=clone(G);parts=[];drive.b=false;timers=[];cover=-1;sel=-1;mode=null;note='';best=null;bestKey='';for(const p of G.pl)delete p.plan};
 const enter=()=>{fixG(G);phase='play';$('menu').hidden=true;$('hud').hidden=false;$('bvr2').hidden=!vrOK||!!xr;stage();begun();save()};
 const start=l=>{G=mkG(l,ne,$('obd').value=='1');const h=G.pl.find(p=>p.human);view=h?h.id:0;resetDie();enter()};
 const demo=()=>{G=mkG(CN.map((n,i)=>({name:n,human:false,c:i})),3,false);stage();resetDie();begun()};
-const toMenu=()=>{phase='menu';$('hud').hidden=true;$('menu').hidden=false;$('bres').hidden=!store();msg='';if(xr)xr.end();demo()};
+const toMenu=()=>{netLeave();phase='menu';$('hud').hidden=true;$('menu').hidden=false;$('bres').hidden=!store();msg='';if(xr)xr.end();demo()};
 
 /* ===== where things are ===== */
 const TY=.76,TS=.2,BW=.06,HB=2*TS,BY=TY+.04,LY=TY+.046,LANE=HB+BW/2,FR=HB+BW+.012;
@@ -381,7 +396,9 @@ let dice=[],roller=null;
 const resetDie=()=>{dice=[{c:0,p:[TRAY.x+.1,FY+DH,TRAY.z],v:[0,0,0],w:[0,0,0],q:[0,0,0,1],rest:true,val:1,age:0,still:0}];roller=null};
 const rolling=()=>!!roller&&!roller.done;
 const inTray=p=>[clamp(p[0],TRAY.x-TRAY.w/2+DH*1.8,TRAY.x+TRAY.w/2-DH*1.8),Math.max(p[1],FY+DH*1.8),clamp(p[2],TRAY.z-TRAY.d/2+DH*1.8,TRAY.z+TRAY.d/2-DH*1.8)];
-const throwDice=(cols,cb,vel,from)=>{audio();const n=cols.length;dice=cols.map((c,i)=>({c,p:inTray(from||[TRAY.x-TRAY.w*.36+i*.012,FY+.12+i*.025,TRAY.z+(n>1?(i/(n-1)-.5)*TRAY.d*.62:rnd(-.04,.04))]),v:vel?[...vel]:[rnd(1,1.7),rnd(.1,.5),rnd(-.5,.5)],w:[rnd(-28,28),rnd(-28,28),rnd(-28,28)],q:qrand(),rest:false,age:0,still:0,lh:0}));roller={cb,done:false};snd.shake()};
+const throwDice=(cols,cb,vel,from,want)=>{audio();const n=cols.length;dice=cols.map((c,i)=>({c,p:inTray(from||[TRAY.x-TRAY.w*.36+i*.012,FY+.12+i*.025,TRAY.z+(n>1?(i/(n-1)-.5)*TRAY.d*.62:rnd(-.04,.04))]),v:vel?[...vel]:[rnd(1,1.7),rnd(.1,.5),rnd(-.5,.5)],w:[rnd(-28,28),rnd(-28,28),rnd(-28,28)],q:qrand(),rest:false,age:0,still:0,lh:0,rs:Math.random()*2**31|0}));
+ if(want){const got=simDice(dice);dice.forEach((D,i)=>{const w=want[i];if(!w||!got[i])return;D.want=w;D.s=symQ(faceN(w),faceN(got[i]))})}
+ roller={cb,done:false};snd.shake()};
 const dieStep=(D,dt)=>{if(D.rest||D.held)return;D.v[1]-=9.8*dt;D.p=add(D.p,mul(D.v,dt));const w=D.w;D.q=qn(D.q.map((v,i)=>v+qmul([w[0],w[1],w[2],0],D.q)[i]*.5*dt));const R=qm(D.q);let touch=false;
  for(const n of PL){let dm=0;for(const c of CORN){const r=md(R,c),P=add(D.p,r),dist=n[0]*P[0]+n[1]*P[1]+n[2]*P[2]-n[3];if(dist>=0)continue;dm=Math.max(dm,-dist);if(n[1])touch=true;
    const vel=add(D.v,cross(D.w,r)),vn=dot(vel,n);if(vn>=0)continue;const rn=cross(r,n),j=-(1+(vn<-.5?.4:.08))*vn/(1+dot(rn,rn)/INR);D.v=add(D.v,mul(n,j));D.w=add(D.w,mul(rn,j/INR));
@@ -389,9 +406,15 @@ const dieStep=(D,dt)=>{if(D.rest||D.held)return;D.v[1]-=9.8*dt;D.p=add(D.p,mul(D
    if(-vn>.22)D.hit=Math.max(D.hit||0,-vn)}if(dm>0)D.p=add(D.p,mul(n,dm))}
  if(touch){D.v[0]*=1-1.6*dt;D.v[2]*=1-1.6*dt;D.w=mul(D.w,1-2.4*dt)}else D.w=mul(D.w,1-.15*dt);D.age+=dt;
  D.still=touch&&Math.hypot(...D.v)<.035&&Math.hypot(...D.w)<1.4?D.still+dt:0;
- if(D.still>.22||D.age>7){const up=FACES.map(f=>md(R,f)[1]),i=up.indexOf(Math.max(...up));if(up[i]>.985||D.age>7){D.rest=true;D.val=FACES[i][3];D.v=[0,0,0];D.w=[0,0,0]}else{D.w=add(D.w,[rnd(-7,7),0,rnd(-7,7)]);D.v[1]+=.35;D.still=0}}};
-let dAcc=0;const diceUpdate=dt=>{dAcc+=dt;const h=1/360;let n=0;while(dAcc>=h&&n<40){dAcc-=h;n++;for(const D of dice)dieStep(D,h);
-  for(let i=0;i<dice.length;i++)for(let j=i+1;j<dice.length;j++){const a=dice[i],b=dice[j];if(a.held||b.held)continue;const d=sub(a.p,b.p),L=Math.hypot(d[0],d[1],d[2]),mn=DH*2.3;if(L>=mn||L<1e-6)continue;const nn=mul(d,1/L);a.p=add(a.p,mul(nn,(mn-L)/2));b.p=sub(b.p,mul(nn,(mn-L)/2));const rel=dot(sub(a.v,b.v),nn);if(rel<0){const jj=-1.3*rel/2;a.v=add(a.v,mul(nn,jj));b.v=sub(b.v,mul(nn,jj));a.rest=b.rest=false;a.still=b.still=0;if(-rel>.2)a.hit=-rel}}}
+ if(D.still>.22||D.age>7){const up=FACES.map(f=>md(R,f)[1]),i=up.indexOf(Math.max(...up));if(up[i]>.985||D.age>7){D.rest=true;D.val=D.want||FACES[i][3];D.v=[0,0,0];D.w=[0,0,0]}else{D.w=add(D.w,[drnd(D,-7,7),0,drnd(D,-7,7)]);D.v[1]+=.35;D.still=0}}};
+const drnd=(D,a,b)=>{let t=D.rs=((D.rs|0)+0x6D2B79F5)|0;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return a+(b-a)*((t^t>>>14)>>>0)/4294967296};
+const physStep=(dice,h)=>{for(const D of dice)dieStep(D,h);
+  for(let i=0;i<dice.length;i++)for(let j=i+1;j<dice.length;j++){const a=dice[i],b=dice[j];if(a.held||b.held)continue;const d=sub(a.p,b.p),L=Math.hypot(d[0],d[1],d[2]),mn=DH*2.3;if(L>=mn||L<1e-6)continue;const nn=mul(d,1/L);a.p=add(a.p,mul(nn,(mn-L)/2));b.p=sub(b.p,mul(nn,(mn-L)/2));const rel=dot(sub(a.v,b.v),nn);if(rel<0){const jj=-1.3*rel/2;a.v=add(a.v,mul(nn,jj));b.v=sub(b.v,mul(nn,jj));a.rest=b.rest=false;a.still=b.still=0;if(-rel>.2)a.hit=-rel}}};
+/* a throw that must show given numbers (another player's roll): run it ahead, then turn each die's faces so the wanted number lands on top */
+const simDice=L=>{L=structuredClone(L);for(let k=0;k<3600&&!L.every(D=>D.rest);k++)physStep(L,1/360);return L.map(D=>D.rest?D.val:0)};
+const faceN=v=>FACES.find(f=>f[3]==v).slice(0,3);
+const symQ=(a,b)=>{const d=dot(a,b);if(d>.5)return[0,0,0,1];if(d<-.5){const x=FACES.map(f=>f.slice(0,3)).find(f=>Math.abs(dot(f,a))<.5);return[...x,0]}return qaxis(norm(cross(a,b)),Math.PI/2)};
+let dAcc=0;const diceUpdate=dt=>{dAcc+=dt;const h=1/360;let n=0;while(dAcc>=h&&n<40){dAcc-=h;n++;physStep(dice,h)}
  if(n==40)dAcc=0;for(const D of dice)if(D.hit){if(clock-D.lh>.03){snd.die(D.hit);D.lh=clock}D.hit=0}
  if(roller&&!roller.done&&dice.every(D=>D.rest&&!D.held)){roller.done=true;const r=roller;later(.15,()=>r.cb(dice.map(D=>D.val)))}};
 const canRoll=()=>mine()&&G.phase=='roll'&&!rolling();
@@ -468,6 +491,141 @@ $('rows').replaceChildren(...CN.map((n,i)=>{const d=document.createElement('div'
 const begin=()=>{audio();const l=CN.map((n,i)=>({name:$('n'+i).value.trim()||n,human:$('k'+i).value=='Person',c:i,off:$('k'+i).value=='Empty'})).filter(q=>!q.off);if(l.length<2||!l.some(q=>q.human)){$('vrnote').textContent='You need at least two players, and at least one Person.';return false}ne=+$('oel').value;start(l.map(({off,...q})=>q));return true};
 $('bplay').onclick=begin;
 $('bres').onclick=()=>{const s=store();if(!s)return;audio();G=s.g;view=(G.pl.find(p=>p.human)||G.pl[0]).id;resetDie();enter()};
+/* ===== the relays: online play from any web host =====
+   Off claude.ai, online play goes through the same public message relays as The Restless Hedge (MQTT over a web socket).
+   This makes them look like the platform's room: each page keeps one small "presence" object that it sends whenever it
+   changes, with a heartbeat every few seconds; a page not heard for a while has left. Every message goes through every relay
+   that is up, and copies are dropped by their sequence numbers. */
+const RELAYS=window.TUP_RELAYS||['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt','wss://mqtt.eclipseprojects.io:443/mqtt'],RROOT='unforgivingpath/v1q7m2k9/';
+const rid=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(b=>'abcdefghijklmnopqrstuvwxyz'[b%26]).join('');
+const ENC=new TextEncoder,DEC=new TextDecoder,mstr=t=>{const b=ENC.encode(t);return[b.length>>8,b.length&255,...b]};
+const relay=(url,on)=>{let ws,buf,hb,isUp=false,dead=false,heard=0,wait=1000;const subs=[];
+ const raw=(h,b)=>{const l=[];let n=b.length;do{l.push(n%128|(n>127?128:0));n>>=7}while(n);const p=new Uint8Array(1+l.length+b.length);p[0]=h;p.set(l,1);p.set(b,1+l.length);if(ws&&ws.readyState==1)ws.send(p)},sub=t=>raw(0x82,[0,1,...mstr(t),0]);
+ const go=()=>{buf=new Uint8Array(0);let me;try{me=ws=new WebSocket(url,'mqtt')}catch(e){return}me.binaryType='arraybuffer';me.onopen=()=>{heard=Date.now();raw(0x10,[...mstr('MQTT'),4,2,0,40,...mstr('up'+rid(16))])};
+  me.onmessage=e=>{heard=Date.now();const a=new Uint8Array(e.data),j=new Uint8Array(buf.length+a.length);j.set(buf);j.set(a,buf.length);buf=j;for(;;){let i=1,n=0,m=0;for(;;){if(i>=buf.length)return;const c=buf[i++];n+=(c&127)<<m;m+=7;if(c<128)break}if(buf.length<i+n)return;const k=buf[0]>>4,b=buf.slice(i,i+n);buf=buf.slice(i+n);
+   if(k==2){if(b[1])return me.close();isUp=true;wait=1000;subs.forEach(sub);on.open?.()}if(k==3&&!dead){const q=b[0]*256+b[1],t=DEC.decode(b.slice(2,2+q));let v;try{v=JSON.parse(DEC.decode(b.slice(2+q)))}catch(_){continue}if(v&&typeof v=='object')on.msg(t,v)}}};
+  me.onclose=()=>{if(me!=ws)return;clearInterval(hb);isUp=false;if(dead)return;on.down?.();setTimeout(()=>dead||go(),wait);wait=Math.min(wait*2,20000)};clearInterval(hb);hb=setInterval(()=>{if(Date.now()-heard>35000)return me.close();raw(0xC0,[])},12000)};go();
+ return{sub:t=>{if(!subs.includes(t))subs.push(t);if(isUp)sub(t)},pub:(t,v)=>{if(isUp)raw(0x30,[...mstr(t),...ENC.encode(v)])},get up(){return isUp}}};
+const relayHub=()=>{const me='p'+rid(11),rooms=new Map;let links=[];
+ const mk=name=>{const T=RROOT+String(name).replace(/[^a-z0-9_.-]/g,'').slice(0,48)+'/p';let pres=Object.freeze({}),seq=0,subs=[],alive=true,tm=0,tick=Date.now();const others=new Map;
+  const pub=v=>{const x=JSON.stringify({f:me,...v});links.forEach(l=>l.pub(T,x))},full=()=>pub({s:seq,p:pres});
+  const meP=()=>Object.freeze({peer:me,by:null,isMe:true,sameTab:true,kind:'viewer',guest:false,presence:pres,updatedAt:Date.now()});
+  const snap=()=>[meP(),...[...others.values()].map(o=>o.p)];
+  const fire=(j,l,u)=>{const ps=snap();for(const f of subs.slice())setTimeout(()=>alive&&f({peers:ps,joined:j,left:l,updated:u}),0)};
+  const R={name,
+   got:v=>{if(!alive)return;const f=String(v.f||'').slice(0,24);if(!f||f==me)return;const o=others.get(f);
+    if(v.bye){if(o){others.delete(f);fire([],[o.p],[])}return}
+    if(v.want===me)return full();
+    if(v.hello)full();
+    if(typeof v.s!='number')return;
+    if(v.p&&typeof v.p=='object'){if(o&&v.s<=o.s){o.t=Date.now();return}const p=Object.freeze({peer:f,by:null,isMe:false,sameTab:false,kind:'viewer',guest:false,presence:Object.freeze(v.p),updatedAt:Date.now()});others.set(f,{p,s:v.s,t:Date.now()});fire(o?[]:[p],[],o?[p]:[]);return}
+    if(!o||v.s>o.s)pub({want:f});else o.t=Date.now()},
+   hello:()=>pub({hello:1,s:seq,p:pres}),
+   presence:async patch=>{if(!alive)return;const n={...pres};for(const k in patch){if(patch[k]===null)delete n[k];else n[k]=JSON.parse(JSON.stringify(patch[k]))}pres=Object.freeze(n);seq++;if(!tm)tm=setTimeout(()=>{tm=0;full()},40);fire([],[],[meP()])},
+   peers:snap,onPeers:f=>{subs.push(f);setTimeout(()=>alive&&f({peers:snap(),joined:snap(),left:[],updated:[]}),0);return()=>{subs=subs.filter(x=>x!=f)}},
+   connected:()=>links.some(l=>l.up),onConnection:()=>()=>{},emit:async()=>{},on:()=>()=>{},
+   leave:async()=>{if(!alive)return;pub({bye:1});alive=false;clearInterval(iv);rooms.delete(T);subs=[]}};
+  /* heartbeat; a page that was asleep (a locked phone) gives everyone a fresh start instead of dropping them */
+  const iv=setInterval(()=>{if(!alive)return;const now=Date.now(),slept=now-tick>6000;tick=now;pub({s:seq});const gone=[];for(const[f,o]of others){if(slept)o.t=now;else if(now-o.t>10000){others.delete(f);gone.push(o.p)}}if(gone.length)fire([],gone,[])},2500);
+  rooms.set(T,R);links.forEach(l=>l.sub(T));R.hello();return R};
+ links=RELAYS.map(u=>relay(u,{open:()=>{for(const r of rooms.values())r.hello();netMenu()},down:()=>netMenu(),msg:(t,v)=>rooms.get(t)?.got(v)}));
+ const lobby=mk('lobby');lobby.join=async n=>rooms.get(RROOT+n+'/p')||mk(n);addEventListener('pagehide',()=>{for(const r of[...rooms.values()])r.leave()});return lobby};
+
+/* ===== online play =====
+   Everyone who has this page open shares a lobby (the platform's room). A host opens a named room for one game and
+   friends join it and take seats. The host's page is the referee: it runs the computer players, checks every move and
+   keeps a numbered list of moves, die results included, in its presence. Every page replays that list, so the board,
+   the animations and the dice look the same everywhere. A page that falls behind reloads from the snapshot sent with it. */
+let LOBBY=null;
+const NET={on:false,games:[]};
+const netReset=()=>Object.assign(NET,{on:false,host:false,seat:-1,code:'',room:null,me:'',hostPeer:'',seats:[],started:false,st:null,k:0,n:0,hk:0,tail:[],
+ ack:new Map,seen:new Map,inbox:[],busy:false,buf:new Map,ai:0,hs:new Map,rq:0,pend:null,dirty:false,lob:'',gen:(NET.gen||0)+1});netReset();
+const hashS=s=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return h>>>0};
+const netState=g=>{const s=clone(g);for(const p of s.pl){delete p.plan;delete p.cd}return s};
+const stHash=()=>hashS(JSON.stringify(netState(G)));
+const clean=s=>String(s??'').replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g,'').trim().slice(0,12);
+/* on a guest's page it is only your move once every move the host has sent is shown and your last request has an answer */
+const netMine=()=>!NET.on||!NET.started||view==NET.seat&&(NET.host||!NET.pend&&!NET.buf.has(NET.ai+1)&&!NET.busy);
+const netLog=e=>{if(!NET.on||!NET.host||!NET.started||phase!='play')return;NET.tail.push(JSON.parse(JSON.stringify(e)));NET.n++;NET.dirty=true};
+const applyE=e=>{if(e[0]=='a')return actG(e[1],e[2],true);if(e[0]=='o'){orderDone(e[1].map(v=>clamp(v|0,1,6)));return true}if(e[0]=='h'){const p=G.pl[e[1]];if(p){p.human=!!e[2];uiDirty=true}return true}return false};
+const netHuman=(s,v)=>{const p=G?.pl[s];if(!p||p.human==v)return;p.human=v;delete p.plan;netLog(['h',s,v?1:0]);uiDirty=true};
+/* the host */
+const hostPub=()=>{NET.dirty=false;if(!NET.room)return;const h={c:NET.code,st:NET.started?1:0,se:NET.seats.map(s=>({r:s.r,k:s.k,n:s.n||'',p:s.p||'',i:s.i??-1}))},ack=[...NET.ack].slice(-8);
+ let g=null;if(NET.started){g={k:NET.k,hk:NET.hk,st:NET.st,a:NET.tail};if(new TextEncoder().encode(JSON.stringify({h,g,ack})).length>3000){NET.st=netState(G);NET.k=NET.n;NET.hk=hashS(JSON.stringify(NET.st));NET.tail=[];g={k:NET.k,hk:NET.hk,st:NET.st,a:[]}}}
+ NET.room.presence({h,g,ack}).catch(e=>console.warn('presence',e?.code||e));
+ const gm={c:NET.code,n:NET.seats[0]?.n||'',f:NET.seats.filter(s=>s.k=='o'||s.k=='w').length,t:NET.seats.length,s:NET.started?1:0},j=JSON.stringify(gm);if(j!=NET.lob){NET.lob=j;LOBBY?.presence({gm}).catch(()=>{})}};
+const hostPeers=ch=>{if(!NET.on||!NET.host)return;const ps=ch.peers;NET.me=ps.find(p=>p.sameTab)?.peer||NET.me;
+ for(const p of ch.left){const s=NET.seats.find(s=>s.k=='p'&&s.p==p.peer);if(!s)continue;if(NET.started){s.k='w';netHuman(s.i,false)}else{s.k='o';s.p='';s.n=''}NET.dirty=true}
+ for(const p of ps){if(p.sameTab||p.kind!='viewer')continue;const pr=p.presence||{};if(pr.j!=NET.code)continue;let s=NET.seats.find(s=>s.k=='p'&&s.p==p.peer);
+  if(!s){s=NET.seats.find(x=>x.k==(NET.started?'w':'o'));if(s){s.k='p';s.p=p.peer;if(NET.started)netHuman(s.i,true);else s.n=clean(pr.nm)||CN[s.r];NET.dirty=true}}
+  if(!s)continue;const nm=clean(pr.nm)||CN[s.r];if(!NET.started&&s.n!=nm){s.n=nm;NET.dirty=true}
+  const rq=pr.rq;if(rq&&typeof rq=='object'&&typeof rq.n=='number'&&rq.n>(NET.seen.get(p.peer)||0)&&rq.a&&typeof rq.a=='object'&&typeof rq.a.a=='string'){NET.seen.set(p.peer,rq.n);if(NET.started)NET.inbox.push({peer:p.peer,n:rq.n,seat:s.i,a:rq.a});else{NET.ack.set(p.peer,rq.n);NET.dirty=true}}}
+ netMenu()};
+const hostPump=()=>{if(NET.started&&phase=='play'&&!NET.busy&&NET.inbox.length&&idle()&&!rolling()){const r=NET.inbox.shift(),gen=NET.gen,done=()=>{NET.ack.set(r.peer,r.n);NET.dirty=true};
+  if(G.win>=0||G.turn!=r.seat||!G.pl[r.seat]?.human)done();
+  else if(r.a.a=='roll'){if(G.phase!='roll')done();else{const v=clamp(r.a.v|0,1,6);NET.busy=true;throwDice([G.pl[r.seat].c],()=>{if(NET.gen!=gen)return;NET.busy=false;act(r.seat,{a:'roll',v});done()},null,null,[v])}}
+  else{act(r.seat,r.a);done()}}
+ if(NET.dirty)hostPub()};
+const netHost=async()=>{if(!LOBBY||NET.on)return;audio();if(LOBBY.connected&&!LOBBY.connected())return netSay('Still connecting to online play. Check the internet and try again in a moment.');const kind={Person:'o',Computer:'a',Empty:''};
+ if($('k0').value!='Person')return netSay('Set the first row to Person. That seat is yours.');
+ const rows=CN.map((n,i)=>({r:i,k:i==0?'h':kind[$('k'+i).value],n:i==0?clean($('n0').value)||'Host':$('k'+i).value=='Computer'?clean($('n'+i).value)||n:''})).filter(s=>s.k);
+ if(!rows.some(s=>s.k=='o'))return netSay('Set at least one more row to Person: that is a seat for a friend.');
+ const code=(Math.random().toString(36).slice(2)+'000000').slice(0,6);netSay('Opening your game…');let room;
+ try{room=await LOBBY.join('tup-'+code)}catch(e){return netSay('Could not open an online game right now. Try again in a moment.')}
+ netReset();Object.assign(NET,{on:true,host:true,code,room,seats:rows,seat:0,dirty:true});netSay('');room.onPeers(hostPeers,()=>netEnd('The connection to online play was lost.'));netMenu()};
+const netStart=()=>{if(!NET.on||!NET.host||NET.started)return;audio();const l=[];
+ for(const s of NET.seats){s.i=l.length;if(s.k=='o'){s.k='w';s.n=CN[s.r]}l.push({name:s.n||CN[s.r],human:s.k=='h'||s.k=='p',c:s.r})}
+ ne=+$('oel').value;G=mkG(l,ne,$('obd').value=='1');view=0;NET.seat=0;NET.started=true;NET.st=netState(G);NET.k=NET.n=0;NET.hk=hashS(JSON.stringify(NET.st));NET.tail=[];NET.dirty=true;resetDie();enter()};
+/* a guest */
+const guestPeers=ch=>{if(!NET.on||NET.host)return;const ps=ch.peers;NET.me=ps.find(p=>p.sameTab)?.peer||NET.me;
+ if(NET.hostPeer&&ch.left.some(p=>p.peer==NET.hostPeer))return netEnd('The host left, so the online game has ended.');
+ const H=ps.find(p=>!p.sameTab&&p.presence?.h?.c==NET.code);if(!H)return;NET.hostPeer=H.peer;const h=H.presence.h,se=Array.isArray(h.se)?h.se:[];NET.seats=se;
+ const ack=(Array.isArray(H.presence.ack)?H.presence.ack:[]).find(a=>Array.isArray(a)&&a[0]==NET.me);if(NET.pend&&ack&&ack[1]>=NET.pend.n){NET.pend=null;uiDirty=true}
+ const me=se.find(s=>s.k=='p'&&s.p==NET.me);
+ if(!me){if(!se.some(s=>s.k=='o'||s.k=='w'))return netEnd('That game is full.');netMenu();return}
+ if(h.st&&me.i>=0){NET.seat=me.i;guestSync(H.presence.g)}netMenu()};
+const loadSt=g=>{G=clone(g.st);fixG(G);NET.ai=g.k;for(const k of[...NET.buf.keys()])if(k<=g.k)NET.buf.delete(k);NET.hs.clear();NET.hs.set(g.k,g.hk);view=NET.seat;
+ if(phase!='play'){resetDie();enter()}else{stage();begun()}};
+const guestSync=g=>{if(!g||typeof g!='object'||!g.st||!Array.isArray(g.a)||typeof g.k!='number')return;
+ if(!NET.started){NET.started=true;loadSt(g)}
+ else if(!NET.busy){if(NET.ai<g.k&&!NET.buf.has(NET.ai+1))loadSt(g);else{const h=NET.hs.get(g.k);if(h!=null&&h!==g.hk){console.warn('resync at',g.k);loadSt(g)}}}
+ g.a.forEach((e,j)=>{const i=g.k+1+j;if(i>NET.ai&&Array.isArray(e))NET.buf.set(i,e)})};
+const netDone=i=>{NET.buf.delete(i);NET.ai=i;NET.hs.set(i,stHash());if(NET.hs.size>80)NET.hs.delete(NET.hs.keys().next().value);uiDirty=true};
+const guestPump=()=>{if(!NET.started||phase!='play')return;if(NET.pend&&clock-NET.pend.t>12){NET.pend=null;uiDirty=true}if(NET.busy)return;
+ for(let n=0;n<60;n++){const i=NET.ai+1,e=NET.buf.get(i);if(!e)return;
+  const thr=e[0]=='o'||e[0]=='a'&&e[2]?.a=='roll'&&e[1]!=NET.seat;
+  if(thr){if(!idle()||rolling())return;const o=e[0]=='o',vals=o?e[1].map(v=>clamp(v|0,1,6)):[clamp(e[2].v|0,1,6)],cols=o?G.ord.map(k=>G.pl[k].c):[G.pl[e[1]]?.c|0],gen=NET.gen;
+   NET.busy=true;throwDice(cols,()=>{if(NET.gen!=gen)return;NET.busy=false;if(NET.ai+1!=i)return;applyE(e);netDone(i)},null,null,vals);return}
+  applyE(e);netDone(i)}};
+const netJoin=async code=>{if(!LOBBY||NET.on||!/^[a-z0-9]{1,12}$/.test(code))return;audio();netSay('Joining…');let room;
+ try{room=await LOBBY.join('tup-'+code)}catch(e){return netSay('Could not join that game.')}
+ netReset();Object.assign(NET,{on:true,host:false,code,room});netSay('');const gen=NET.gen;
+ room.presence({j:code,nm:clean($('n0').value)||'Guest'}).catch(()=>{});room.onPeers(guestPeers,()=>netEnd('The connection to online play was lost.'));netMenu();
+ setTimeout(()=>{if(NET.on&&NET.gen==gen&&!NET.hostPeer)netEnd('That game has closed.')},9000)};
+const netLeave=()=>{if(!NET.on)return;const r=NET.room,was=NET.host;netReset();r?.leave().catch(()=>{});if(was)LOBBY?.presence({gm:null}).catch(()=>{});netMenu()};
+const netEnd=t=>{const p=phase=='play';netLeave();if(p)toMenu();netSay(t)};
+const netPump=()=>{if(!NET.on)return;if(NET.host)hostPump();else guestPump()};
+/* the online part of the menu */
+let netNote='';const netSay=t=>{netNote=t;netMenu()};
+const lobbyPeers=()=>{NET.games=LOBBY.peers().filter(p=>!p.sameTab&&p.kind=='viewer'&&p.presence?.gm&&/^[a-z0-9]{1,12}$/.test(p.presence.gm.c)).map(p=>p.presence.gm);netMenu()};
+const el=(t,txt,cl)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(cl)e.className=cl;return e};
+const netMenu=()=>{const box=$('net'),mode=NET.on?NET.host?'host':'guest':'';$('menu').dataset.net=mode;$('bhost').hidden=!LOBBY||NET.on;box.hidden=!LOBBY&&!netNote;
+ for(let i=0;i<4;i++){$('n'+i).disabled=$('k'+i).disabled=!!NET.on;const s=NET.host&&NET.seats.find(s=>s.r==i);if(s&&i&&s.k!='a'){$('n'+i).value=s.k=='p'?s.n:'';$('n'+i).placeholder='Waiting for a friend…'}}
+ $('oel').disabled=$('obd').disabled=!!NET.on;
+ const kids=[];if(netNote)kids.push(el('p',netNote,'nn'));
+ if(!LOBBY){box.replaceChildren(...kids);return}
+ if(!NET.on){kids.push(el('h2','Online games'));const open=NET.games.filter(g=>g.f>0);
+  if(!open.length)kids.push(el('p',LOBBY.connected&&!LOBBY.connected()?'Connecting to online play…':'No games are open right now. Host one, and friends who open this page can join it here.'));
+  for(const g of open){const b=el('button',`Join ${clean(g.n)||'a friend'}’s game · ${g.s?'in play, take over a computer seat':`${g.f} seat${g.f>1?'s':''} free`}`);b.onclick=()=>netJoin(g.c);kids.push(b)}}
+ else{const seats=el('div',null,'nseats');for(const s of NET.seats){const d=el('div'),i=el('i');i.style.background=css(COL[s.r]||0);
+   const you=NET.host?s.k=='h':s.k=='p'&&s.p==NET.me;d.append(i,el('span',s.k=='o'?'Open seat':s.k=='w'?`${clean(s.n)||CN[s.r]}, computer (open)`:`${clean(s.n)||CN[s.r]}${you?' (you)':''}${s.k=='a'?', computer':s.k=='h'&&!NET.host?', host':''}`));seats.append(d)}
+  if(NET.host){kids.push(el('h2','Your online game'),el('p',NET.seats.some(s=>s.k=='p')?'Friends are here. Start when everyone has a seat.':'Waiting for friends. They open this page and tap your game under Online games. Seats left open are played by the computer until someone joins.'),seats);
+   const go=el('div',null,'go'),b1=el('button','Start game'),b2=el('button','Cancel');b1.id='bnstart';b1.onclick=netStart;b2.onclick=netLeave;go.append(b1,b2);kids.push(go)}
+  else{const me=NET.seats.find(s=>s.k=='p'&&s.p==NET.me);kids.push(el('h2','Online game'),el('p',!NET.hostPeer?'Finding the game…':me?`You are ${CN[me.r]}. Waiting for the host to start.`:'Taking a seat…'),seats);
+   const go=el('div',null,'go'),b=el('button','Leave');b.onclick=netLeave;go.append(b);kids.push(go)}}
+ box.replaceChildren(...kids)};
+$('bhost').onclick=netHost;
+
 
 /* ===== panels in the headset ===== */
 const DM=M(T(-.6,-.12,-.68),RY(.72),RX(-.14)),SM=M(T(.6,-.12,-.68),RY(-.72),RX(-.14)),BM=T(0,.26,-1.3),DW=.48,DHh=.42;
@@ -519,7 +677,7 @@ const scene=()=>{list=[];glows=[];const d=(m,x,c=0,sh=true)=>list.push({m,x,c,sh
  /* a collected element flying up */
  if(ev?.k=='move'&&ev.got){const t=clamp((cur.t-(EV(ev)-.9))/.9,0,1);if(t>0){if(!cur.g1){cur.g1=1;if(phase=='play')snd.el(ev.got)}const P=pos(ev.path[ev.path.length-1]);d(gemM,M(T(P[0],P[1]+.06+t*.45,P[2]),RY(t*10),S(.022*(1+t*1.2)*(1-t*t*.6),.03*(1+t*1.2)*(1-t*t*.6),.022*(1+t*1.2)*(1-t*t*.6))),EL[ev.got].c,false)}}
  /* dice */
- for(const D of dice){const x=M(T(...D.p),qm(D.q));d(dieM,x,COL[D.c]);d(pipM,x,PIP[D.c])}
+ for(const D of dice){const x=M(T(...D.p),qm(D.s?qmul(D.q,D.s):D.q));d(dieM,x,COL[D.c]);d(pipM,x,PIP[D.c])}
  /* labels */
  {const s=ringXZ(18),f=ringXZ(0);gq(M(T(s[0]-.02,TY+.0015,s[1]+.07),RX(-Math.PI/2),S(.16,.04,1)),LBL.s,[1,1,1,1]);gq(M(T(f[0]+.02,TY+.0015,f[1]-.07),RX(-Math.PI/2),S(.16,.04,1)),LBL.f,[1,1,1,1])}
  for(const q of parts)d(confM,M(T(...q.p),RX(q.r),RZ(q.r*.7),S(.018)),q.c,false);
@@ -560,7 +718,7 @@ let last=0,beat=0;
 const update=dt=>{DT=dt;clock+=dt;for(let i=0;i<timers.length;)if(timers[i].t<=clock)timers.splice(i,1)[0].f();else i++;
  if(!cur&&Q.length){cur={...Q.shift(),t:0};onEv(cur.ev);if(cur.ev.k=='move'){for(const p of SH.pl)if(p.id==cur.ev.id)p.node=cur.ev.path[0]}uiDirty=true}
  if(cur){cur.t+=dt;if(cur.t>=EV(cur.ev)){const e=cur.ev;SH=cur.g;cur=null;if(!Q.length)begun();else uiDirty=true;if(e.k=='turn'||e.k=='order')sel=-1}}
- diceUpdate(dt);if(phase=='menu'&&G&&G.win>=0&&idle())later(2,()=>{if(phase=='menu'&&G.win>=0)demo()});drive();
+ diceUpdate(dt);if(phase=='menu'&&G&&G.win>=0&&idle())later(2,()=>{if(phase=='menu'&&G.win>=0)demo()});drive();netPump();
  for(const q of parts){q.p=add(q.p,mul(q.v,dt));q.r+=dt*5}parts=parts.filter(q=>q.p[1]>TY);
  if(uiDirty)ui();scene()};
 const flat=now=>{if(xr)return;requestAnimationFrame(flat);const dt=clamp((now-last)/1000||.016,.001,.05);last=now;frame(dt)};
@@ -583,8 +741,8 @@ const qaxis=(ax,a)=>{const s=Math.sin(a/2);return[ax[0]*s,ax[1]*s,ax[2]*s,Math.c
 setInterval(()=>{const n=performance.now();if(n-beat<400)return;let t=Math.min((n-beat)/1000,3);beat=n;for(;t>0;t-=.05)update(Math.min(.05,t))},250);
 
 /* ===== start ===== */
-const hot=self.claude?.hot;hot?.snapshot?.(()=>phase=='play'&&G?{g:G,view}:{});
-const boot=d=>{$('bres').hidden=!store();demo();if(d&&d.g){G=d.g;view=d.view|0;resetDie();enter()}document.fonts?.ready.then(()=>{mkLabels();uiDirty=true});if(window.TESTHOOK)window.TESTHOOK({frame,update,act,orderDone,get G(){return G},get SH(){return SH},get Q(){return Q},get view(){return view},get msg(){return msg},get dice(){return dice},acts,mine,idle,reach,nb,open,goalNode,aiPlan,start,begin,click,pick,humanRoll,usePerk,get sel(){return sel},set sel(v){sel=v},get cover(){return cover},paths,rolling,canCage,moveCap,panels:()=>{drawDesk();drawScore();drawBan();return[dc.canvas.toDataURL(),sc.canvas.toDataURL(),bc.canvas.toDataURL()]},camToggle});requestAnimationFrame(flat)};
+const hot=self.claude?.hot;hot?.snapshot?.(()=>phase=='play'&&G&&!NET.on?{g:G,view}:{});
+const boot=d=>{$('bres').hidden=!store();demo();netMenu();(async()=>{let r=null;if(self.claude){try{r=await self.claude.use?.('room')}catch(e){}}else try{r=relayHub()}catch(e){}LOBBY=r||null;if(LOBBY){LOBBY.onPeers(lobbyPeers,()=>{LOBBY=null;netMenu()})}netMenu()})();if(d&&d.g){G=d.g;view=d.view|0;resetDie();enter()}document.fonts?.ready.then(()=>{mkLabels();uiDirty=true});if(window.TESTHOOK)window.TESTHOOK({frame,update,act,orderDone,get G(){return G},get SH(){return SH},get Q(){return Q},get view(){return view},get msg(){return msg},get dice(){return dice},acts,mine,idle,reach,nb,open,goalNode,aiPlan,start,begin,click,pick,humanRoll,usePerk,get sel(){return sel},set sel(v){sel=v},get cover(){return cover},paths,rolling,canCage,moveCap,NET,netHost,netJoin,netStart,netLeave,stHash,get LOBBY(){return LOBBY},panels:()=>{drawDesk();drawScore();drawBan();return[dc.canvas.toDataURL(),sc.canvas.toDataURL(),bc.canvas.toDataURL()]},camToggle});requestAnimationFrame(flat)};
 hot?.ready?hot.ready(boot):boot(hot?.data??{});
 }
 </script></body></html>
