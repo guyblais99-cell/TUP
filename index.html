@@ -100,7 +100,8 @@ const m=document.getElementById('menu'),host=m.querySelector('.in')||m.firstElem
 {
 'use strict';
 const $=i=>document.getElementById(i),cv=$('c'),LITE=/OculusBrowser|Quest|Pico|Android|iPhone|iPad/i.test(navigator.userAgent);
-const gl=cv.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance',xrCompatible:true});
+/* not xrCompatible here: that makes the browser wait for the PC's VR software before anything is drawn. goVR asks for it instead */
+const gl=cv.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'});
 if(!gl){$('vrnote').textContent='This browser has no WebGL 2, so the game cannot start. Try a current Chrome, Edge or Safari.';$('bplay').disabled=true;throw Error('no webgl2')}
 
 /* ===== maths (column-major 4x4) ===== */
