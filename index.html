@@ -384,7 +384,7 @@ const drive=()=>{if(NET.on&&!NET.host&&phase=='play')return;if(!G||G.win>=0||!id
   if(s.a=='rot'){step(.55,()=>{sel=s.t;drive.b=true;later(.45*quick,()=>{drive.b=false;sel=-1;if(G!=g||cp()!=p)return;if(!act(p.id,s)){delete p.plan;act(p.id,{a:'rot',t:s.t,d:-s.d})||fallback(p)}})});return}
   step(s.a=='move'?.4:.6,()=>{if(s.a=='move'||s.a=='end')delete p.plan;if(!act(p.id,s)){if(s.a=='move'||s.a=='end'){fallback(p)}}})}};
 const fallback=p=>{delete p.plan;if(!G.rots.length){for(let t=0;t<16;t++)for(const d of[1,-1])if(act(p.id,{a:'rot',t,d}))return}act(p.id,{a:'end'})};
-const stage=()=>{if(roller&&!roller.done)roller=null;Q=[];cur=null;SH=clone(G);parts=[];drive.b=false;timers=[];cover=-1;sel=-1;mode=null;note='';best=null;bestKey='';for(const p of G.pl)delete p.plan};
+const stage=()=>{if(roller&&!roller.done)roller=null;Q=[];cur=null;shown=[];SH=clone(G);parts=[];drive.b=false;timers=[];cover=-1;sel=-1;mode=null;note='';best=null;bestKey='';for(const p of G.pl)delete p.plan};
 const enter=()=>{fixG(G);phase='play';$('menu').hidden=true;$('hud').hidden=false;$('bvr2').hidden=!vrOK||!!xr;stage();begun();save()};
 const start=l=>{G=mkG(l,ne,$('obd').value=='1');const h=G.pl.find(p=>p.human);view=h?h.id:0;resetDie();enter()};
 const demo=()=>{G=mkG(CN.slice(0,NR).map((n,i)=>({name:n,human:false,c:i})),3,false);stage();resetDie();begun()};
@@ -835,10 +835,36 @@ const goVR=async()=>{try{audio();const s=await navigator.xr.requestSession('imme
   if(phase!='play'&&!begin()){s.end();return}s.requestAnimationFrame(vrFrame)}catch(e){$('vrnote').textContent='VR did not start: '+e.message}};
 $('bvr').onclick=$('bvr2').onclick=goVR;
 
+/* ===== a played perk: its card flies from that player's seat to above the middle of the board, turns over, and fades =====
+   CARD.life is how long it stays, in seconds; it never holds up the game */
+const CARD={life:2.6,w:.27,h:.378},CALM=matchMedia('(prefers-reduced-motion:reduce)');let shown=[],cardT=null,cardFor=null;
+const perkIcon=(c,t)=>{c.lineWidth=13;c.lineCap=c.lineJoin='round';c.strokeStyle=c.fillStyle='#fff';const L=(...p)=>{c.beginPath();p.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.stroke()},A=(r,a,b)=>{c.beginPath();c.arc(0,0,r,a,b);c.stroke()},tip=(x,y,a,q=20)=>L([x-Math.cos(a-.7)*q,y-Math.sin(a-.7)*q],[x,y],[x-Math.cos(a+.7)*q,y-Math.sin(a+.7)*q]),bars=()=>{for(const x of[-30,0,30])L([x,-30],[x,38]);L([-44,38],[44,38]);L([-44,-30],[44,-30])},arc=(d,a,b)=>{A(42,Math.min(a,b),Math.max(a,b));tip(Math.cos(b)*42,Math.sin(b)*42,b+d*Math.PI/2,24)},txt=(q,p)=>{c.font=FD(p);c.textAlign='center';c.textBaseline='middle';c.fillText(q,0,4)};
+ switch(t){case P_ESC:for(const x of[-40,-12])L([x,-34],[x,36]);L([-52,-34],[0,-34]);L([-52,36],[0,36]);L([4,2],[50,2]);tip(52,2,0,24);break;
+ case P_180:arc(1,Math.PI,TAU-.15);c.save();c.rotate(Math.PI);arc(1,Math.PI,TAU-.15);c.restore();break;
+ case P_WALL:L([0,-52],[0,-20]);L([0,24],[0,52]);L([-50,2],[46,2]);tip(50,2,0,24);break;
+ case P_CAGE:bars();A(1,0,TAU);L([-20,-46],[20,-46]);break;
+ case P_BORDER:c.globalAlpha=.45;c.strokeRect(-22,-22,44,44);c.globalAlpha=1;L([-48,30],[-48,-48],[48,-48],[48,34]);tip(48,42,Math.PI/2,22);break;
+ case P_DOUBLE:txt('×2',74);break;
+ case P_REV:arc(-1,Math.PI*1.9,Math.PI*.55);break;
+ case P_EXTRA:txt('+1',74);break;
+ case P_XTILE:c.strokeRect(-46,-46,56,56);c.fillRect(-8,-8,56,56);break;
+ case P_LOCK:c.beginPath();c.roundRect(-36,-8,72,52,10);c.fill();c.beginPath();c.arc(0,-10,24,Math.PI,TAU);c.stroke();break}};
+const cardFace=(t,p)=>{const c=canvas(400,560),k=css(PERK[t][2]);c.fillStyle='#fffaf0';rr(c,0,0,400,560,34);c.fillStyle=k;rr(c,16,16,368,232,24);c.save();c.translate(200,132);c.scale(1.35,1.35);perkIcon(c,t);c.restore();
+ c.fillStyle='#10232b';c.textAlign='center';c.textBaseline='middle';fit(c,FD,PERK[t][0],46,350);c.fillText(PERK[t][0],200,292);c.font=FB(27);c.fillStyle='#4a4436';wrap(c,PERK[t][1],200,338,344,34,4);
+ c.fillStyle='#10232b';rr(c,16,480,368,64,20);const n=nameOf(p);fit(c,FB,n,30,270);const w=c.measureText(n).width,x=200-(w+44)/2;c.fillStyle=css(COL[p.c]);c.beginPath();c.arc(x+15,512,15,0,TAU);c.fill();c.lineWidth=3;c.strokeStyle='#ffffffb0';c.stroke();c.fillStyle='#fff';c.textAlign='left';c.fillText(n,x+44,514);return c.canvas};
+let backT=null;const cardBack=()=>{if(backT)return backT;const c=canvas(400,560);c.fillStyle='#fffaf0';rr(c,0,0,400,560,34);c.fillStyle='#10232b';rr(c,16,16,368,528,24);[1,2,3,4].forEach((e,i)=>c.drawImage(ICONS[e].c,70+i%2*140,150+(i>>1)*140,120,120));return backT=tex(c.canvas)};
+const showCard=e=>{const p=SH.pl[e.id];shown.push({t:e.t,p:{...p},a:(view-e.id)*TAU/SH.pl.length,s:-1})};
+const drawCard=put=>{const q=shown[0];if(!q)return;if(q.s<0)q.s=clock;if(cardFor!=q){cardT=tex(cardFace(q.t,q.p),cardT);cardFor=q}
+ const life=shown.length>1?1.5:CARD.life,t=clock-q.s;if(t>=life){shown.shift();return}
+ const calm=CALM.matches,u=calm?1:ease(clamp(t/.75,0,1)),out=clamp((life-t)/.4,0,1),A=[Math.sin(q.a)*.8,TY+.08,Math.cos(q.a)*.8],B=[0,TY+.4,0],P=[mix(A[0],B[0],u),mix(A[1],B[1],u)+Math.sin(u*Math.PI)*.1+(calm?0:Math.sin(clock*2.2)*.006+(1-out)*.08),mix(A[2],B[2],u)],F=lookM(camE,P),turn=(1-u)*Math.PI,k=mix(.35,1,u)*(xr?1:.85),al=calm?Math.min(out,clamp(t/.3,0,1)):Math.min(out,clamp(t/.15,0,1));
+ F[12]=P[0];F[13]=P[1];F[14]=P[2];put(M(F,RY(turn),S(CARD.w*k,CARD.h*k,1)),Math.cos(turn)>0?cardT:cardBack(),[1,1,1,al])};
+
 /* ===== drawing ===== */
 const SHN=LITE?1536:2560,shT=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,shT);gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,SHN,SHN);for(const[a,b]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,a,b);const shF=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,shF);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,shT,0);gl.drawBuffers([gl.NONE]);
 const SV=(()=>{const r=1.5,v=rinv(lookM([SUN[0]*3,TY+SUN[1]*3,-.12+SUN[2]*3],[0,TY,-.12]));return mm([1/r,0,0,0,0,1/r,0,0,0,0,-2/6,0,0,0,-6/6,1],v)})();
-const EV=e=>e.k=='rot'?.48:e.k=='move'?Math.max(.2,(e.path.length-1)*.22)+(e.got?.9:0):e.k=='cage'?.55:e.k=='free'?.45:e.k=='order'?.9:e.k=='roll'?.35:e.k=='perk'?.45:0;
+/* moving, in seconds: an ordinary step, and a jump across the board, which waits on the edge spot before it goes */
+const STEP=.22,JWAIT=.35,JUMP=.44,isJump=(a,b)=>{const p=posXZ(a),q=posXZ(b);return Math.hypot(p[0]-q[0],p[1]-q[1])>TS*.6},stepT=(L,i)=>isJump(L[i],L[i+1])?JWAIT+JUMP:STEP,pathT=L=>{let t=0;for(let i=0;i<L.length-1;i++)t+=stepT(L,i);return t};
+const EV=e=>e.k=='rot'?.48:e.k=='move'?Math.max(.2,pathT(e.path))+(e.got?.9:0):e.k=='cage'?.55:e.k=='free'?.45:e.k=='order'?.9:e.k=='roll'?.35:e.k=='perk'?.45:0;
 let list=[],glows=[],DT=.016;
 const offOf=(i,n)=>{if(n<2)return[0,0];const r=n>4?.031:n>2?.025:.021;return[Math.cos(i/n*TAU+.8)*r,Math.sin(i/n*TAU+.8)*r]};
 const dotT=(()=>{const c=canvas(64,64),g=c.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'#fffbe8');g.addColorStop(.25,'#ffe7a0cc');g.addColorStop(1,'#ffc04000');c.fillStyle=g;c.fillRect(0,0,64,64);return tex(c.canvas)})();
@@ -856,8 +882,8 @@ const scene=()=>{list=[];glows=[];motes();const d=(m,x,c=0,sh=true)=>list.push({
  const groups={};SH.pl.forEach(p=>{if(ev?.k=='move'&&ev.id==p.id)return;(groups[p.node]=groups[p.node]||[]).push(p.id)});
  const pawnP=p=>{let n=p.node,P=pos(n);const g=groups[n]||[],o=offOf(g.indexOf(p.id),g.length);P=[P[0]+o[0],P[1],P[2]+o[1]];
   if(rt>=0&&n<64&&tileOf(n)==rt){const c=tileC(rt),r=md(spin,sub(P,c));P=add(c,r)}
-  if(ev?.k=='move'&&ev.id==p.id){const st=Math.min(cur.t/.22,ev.path.length-1),i=Math.min(Math.floor(st),ev.path.length-2),f=st-i;if(i<0)return[pos(ev.path[0]),1];const a=pos(ev.path[i]),b=pos(ev.path[i+1]);if(cur.i!=i){cur.i=i;if(phase=='play')Math.hypot(a[0]-b[0],a[2]-b[2])>TS*.6?snd.wrap():snd.step()}
-   if(Math.hypot(a[0]-b[0],a[2]-b[2])>TS*.6){const s=Math.abs(1-2*f);return[f<.5?a:b,s]}const e=ease(f);return[[mix(a[0],b[0],e),mix(a[1],b[1],e)+Math.sin(f*Math.PI)*.018,mix(a[2],b[2],e)],1]}
+  if(ev?.k=='move'&&ev.id==p.id){const L=ev.path,n=L.length-2;if(n<0)return[pos(L[0]),1];let i=0,tm=cur.t;while(i<n&&tm>=stepT(L,i))tm-=stepT(L,i++);const jump=isJump(L[i],L[i+1]),f=clamp(jump?(tm-JWAIT)/JUMP:tm/STEP,0,1),a=pos(L[i]),b=pos(L[i+1]);if(cur.i!=i&&(!jump||tm>=JWAIT)){cur.i=i;if(phase=='play')jump?snd.wrap():snd.step()}
+   if(jump){const s=Math.abs(1-2*f);return[f<.5?a:b,s]}const e=ease(f);return[[mix(a[0],b[0],e),mix(a[1],b[1],e)+Math.sin(f*Math.PI)*.018,mix(a[2],b[2],e)],1]}
   return[P,1]};
  const PP=SH.pl.map(pawnP);SH.pl.forEach((p,i)=>{const[P,s]=PP[i];d(pawnM,M(T(...P),S(s*PW)),COL[p.c])});
  /* your pawn glows on your turn */
@@ -881,7 +907,8 @@ const scene=()=>{list=[];glows=[];motes();const d=(m,x,c=0,sh=true)=>list.push({
   if(mode=='lock')for(let t=0;t<16;t++)if(!G.locks.some(l=>l.t==t))tileGlow(t,[.8,.85,1,pu*.7]);
   if(G.phase=='turn'&&!mode&&G.rots.length<G.maxRot){if(hov.tile>=0&&hov.tile!=sel&&!paths()?.ends.has(hov.n))tileGlow(hov.tile,[1,1,1,.5]);if(sel>=0)tileGlow(sel,[1,.78,.24,1])}
   for(const h of handles()){const o=hov.handle==h.d,camY=Math.atan2(camE[0]-h.p[0],camE[2]-h.p[2]);gq(M(T(...h.p),RY(camY),RX(-.5),S(o?.062:.052)),ARW[h.d],[1,1,1,1])}}
- else if(sel>=0){const q=tileC(sel);gq(M(T(q[0],BY+.036,q[2]),RX(-Math.PI/2),S(TS*.98)),boxT,[1,.78,.24,1])}};
+ else if(sel>=0){const q=tileC(sel);gq(M(T(q[0],BY+.036,q[2]),RX(-Math.PI/2),S(TS*.98)),boxT,[1,.78,.24,1])}
+ drawCard(gq)};
 const draw=(V,P,e,eyeRig)=>{gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,shT);gl.activeTexture(gl.TEXTURE0);gl.useProgram(P1.p);const u=P1.u;gl.uniform3fv(u.uE,e);gl.uniformMatrix4fv(u.uV,false,V);gl.uniformMatrix4fv(u.uP,false,P);gl.uniformMatrix4fv(u.uS,false,SV);gl.uniform1i(u.uSh,1);
  const one=q=>{gl.uniformMatrix4fv(u.uM,false,q.x);const t=hex(q.c);gl.uniform3f(u.uTint,t[0]/255,t[1]/255,t[2]/255);gl.bindVertexArray(q.m.a);gl.drawArrays(gl.TRIANGLES,0,q.m.n)};
  one({m:worldM,x:ID,c:0});one({m:envM,x:S(1/KM),c:0});if(e[1]*KM<2.1)one({m:roofM,x:S(1/KM),c:0});/* from above, the roof lifts off so the board stays in view */for(const q of list)one(q);
@@ -898,10 +925,10 @@ const tell=e=>{const n=id=>G.pl[id].name;switch(e.k){
  case'roll':return who(e.id,`rolled a ${e.v}.`,`rolled a ${e.v}.`);
  case'free':return e.why==1?who(e.id,'broke out of the cage! Roll again.','broke out of the cage and rolls again.'):e.why==2?who(e.id,'escaped the cage.','escaped the cage.'):who(e.id,'leave the cage but miss this turn.','leaves the cage but misses this turn.');
  case'cage':return who(e.id,'caged ','caged ')+e.ids.map(i=>i==view&&G.pl[i].human?'you':n(i)).join(' and ')+'.';
- case'perk':return who(e.id,`played ${PERK[e.t][0]}.`,`played ${PERK[e.t][0]}.`);
+ case'perk':return'';/* shown by its card instead */
  case'move':return e.fin?'':e.got?who(e.id,`collected ${EL[e.got].n}!`,`collected ${EL[e.got].n}!`)+` +${e.drew} perk card${e.drew>1?'s':''}.`:'';
  case'turn':return(e.back?.length?`${G.pl[e.from].name} takes back ${e.back.map(t=>PERK[t][0]).join(' and ')}, unused. `:'')+(e.again?who(e.id,'take an extra turn.','takes an extra turn.'):'');case'rot':return e.undo?'':'';}return''};
-const onEv=e=>{if(e.k=='perk'&&phase=='play')snd.perk();if(e.k=='move'&&e.got&&phase=='play')later(.95,()=>snd.card());if(e.k=='free'&&e.why&&phase=='play')snd.free();if(e.k=='rot'&&phase=='play')snd.rot();if(e.k=='order'&&!e.tie)later(.4,()=>resetDie0());
+const onEv=e=>{if(e.k=='perk'&&phase=='play'){snd.perk();showCard(e)}if(e.k=='move'&&e.got&&phase=='play')later(.95,()=>snd.card());if(e.k=='free'&&e.why&&phase=='play')snd.free();if(e.k=='rot'&&phase=='play')snd.rot();if(e.k=='order'&&!e.tie)later(.4,()=>resetDie0());
  const t=tell(e);if(e.k=='roll'||e.k=='order')note=t;else if(t)note=note?note+' '+t:t;if(e.k=='turn'&&!e.again&&/^[^.!]* rolled a \d\.$/.test(note))note=''};
 const resetDie0=()=>{if(dice.length>1)dice=[dice.find(D=>D.c==G.pl[G.turn].c)||dice[0]]};
 
@@ -935,7 +962,7 @@ setInterval(()=>{const n=performance.now();if(n-beat<400)return;let t=Math.min((
 
 /* ===== start ===== */
 const hot=self.claude?.hot;hot?.snapshot?.(()=>phase=='play'&&G&&!NET.on?{g:G,view}:{});
-const boot=d=>{$('bres').hidden=!store();demo();netMenu();(async()=>{let r=null;if(self.claude){try{r=await self.claude.use?.('room')}catch(e){}}else try{r=relayHub()}catch(e){}LOBBY=r||null;if(LOBBY){LOBBY.onPeers(lobbyPeers,()=>{LOBBY=null;netMenu()})}netMenu()})();if(d&&d.g){G=d.g;view=d.view|0;resetDie();enter()}document.fonts?.ready.then(()=>{mkLabels();uiDirty=true});if(window.TESTHOOK)window.TESTHOOK({frame,update,act,orderDone,get G(){return G},get SH(){return SH},get Q(){return Q},get view(){return view},get msg(){return msg},get dice(){return dice},acts,mine,idle,reach,nb,open,goalNode,aiPlan,start,begin,click,pick,humanRoll,usePerk,get sel(){return sel},set sel(v){sel=v},get cover(){return cover},paths,rolling,canCage,moveCap,NET,netHost,netJoin,netStart,netLeave,stHash,look,get AMB(){return AMB},get AC(){return AC},audio,get LOBBY(){return LOBBY},get note(){return note},netState,panels:()=>{drawPanels();return PANELS.map(p=>p.c.canvas.toDataURL())},PANELS,cageAt,cageTargets,birdCall,TRAY,get hands(){return hands},camToggle});requestAnimationFrame(flat)};
+const boot=d=>{$('bres').hidden=!store();demo();netMenu();(async()=>{let r=null;if(self.claude){try{r=await self.claude.use?.('room')}catch(e){}}else try{r=relayHub()}catch(e){}LOBBY=r||null;if(LOBBY){LOBBY.onPeers(lobbyPeers,()=>{LOBBY=null;netMenu()})}netMenu()})();if(d&&d.g){G=d.g;view=d.view|0;resetDie();enter()}document.fonts?.ready.then(()=>{mkLabels();uiDirty=true});if(window.TESTHOOK)window.TESTHOOK({frame,update,act,orderDone,get G(){return G},get SH(){return SH},get Q(){return Q},get view(){return view},get msg(){return msg},get dice(){return dice},acts,mine,idle,reach,nb,open,goalNode,aiPlan,start,begin,click,pick,humanRoll,usePerk,get sel(){return sel},set sel(v){sel=v},get cover(){return cover},paths,rolling,canCage,moveCap,NET,netHost,netJoin,netStart,netLeave,stHash,look,get AMB(){return AMB},get AC(){return AC},audio,get LOBBY(){return LOBBY},get note(){return note},netState,get shown(){return shown},cardFace,PERK,pathT,get cur(){return cur},panels:()=>{drawPanels();return PANELS.map(p=>p.c.canvas.toDataURL())},PANELS,cageAt,cageTargets,birdCall,TRAY,get hands(){return hands},camToggle});requestAnimationFrame(flat)};
 hot?.ready?hot.ready(boot):boot(hot?.data??{});
 }
 </script></body></html>
