@@ -98,12 +98,9 @@ details{margin-top:12px;max-width:56ch}summary{cursor:pointer;font-weight:700;pa
 <script>
 /* which way the view turns when it is dragged: -1 drags right to look right, 1 (the default) is the other way round; remembered on this device */
 const LOOK={s:1};try{if(localStorage.lookFlip=='0')LOOK.s=-1}catch(e){}
-{const mk=(t,p)=>Object.assign(document.createElement(t),p),box=mk('label',{textContent:'Dragging the view'}),sel=mk('select',{id:'lookway'}),btn=mk('button',{id:'blook',type:'button'});
-box.style.cssText='display:block;max-width:340px;margin:10px 0;font-weight:700;font-size:17px';sel.style.cssText='display:block;width:100%;min-height:44px;padding:0 10px;border:0;border-radius:4px;font:inherit;background:#fff;color:#1c1424';
-sel.append(new Option('Drag right to look right','-1'),new Option('Drag right to look left','1'));box.append(sel);
-const set=(v,save)=>{LOOK.s=v;sel.value=v;btn.textContent=v<0?'Drag: normal':'Drag: reversed';if(save)try{localStorage.lookFlip=v>0?'1':'0'}catch(e){}};
-sel.onchange=()=>set(+sel.value,1);btn.onclick=()=>{set(-LOOK.s,1);btn.blur()};
-const m=document.getElementById('menu'),host=m.querySelector('.in')||m.firstElementChild,v=document.getElementById('vrnote');v?v.after(box):host.append(box);document.getElementById('bmenu').before(btn);set(LOOK.s)}
+{const btn=Object.assign(document.createElement('button'),{id:'blook',type:'button'});
+const set=(v,save)=>{LOOK.s=v;btn.textContent=v<0?'Drag: normal':'Drag: reversed';if(save)try{localStorage.lookFlip=v>0?'1':'0'}catch(e){}};
+btn.onclick=()=>{set(-LOOK.s,1);btn.blur()};document.getElementById('bmenu').before(btn);set(LOOK.s)}
 </script>
 <script>
 {
