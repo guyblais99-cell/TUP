@@ -80,7 +80,7 @@ details{margin-top:12px;max-width:56ch}summary{cursor:pointer;font-weight:700;pa
   <p>Four elements lie hidden in a board of turning tiles. Roll the die, turn a tile to open a path, and collect every element before racing to the finish.</p>
   <p id="colhint">Tap a coloured circle to choose that player’s pawn colour.</p>
   <div id="rows"></div>
-  <div class="opt"><label>Elements to collect<select id="oel"><option value="2">2, quick</option><option value="3">3</option><option value="4" selected>4, full game</option></select></label><label>Board<select id="obd"><option value="0">Shuffled</option><option value="1">Classic layout</option></select></label></div>
+  <div class="opt"><label>Elements to collect<select id="oel"><option value="2">2, quick</option><option value="3">3</option><option value="4" selected>4, full game</option></select></label></div>
   <div class="go"><button id="bvr" disabled>Enter VR</button><button id="bplay">Play on this screen</button><button id="bhost" hidden>Host online game</button><button id="bmus2" class="mus">Music on</button><button id="bres" hidden>Continue saved game</button><button id="binst" class="mus" hidden>Install app</button></div>
   <p id="insthow" role="status" hidden>To install on iPhone or iPad: open the browser’s Share menu, then choose “Add to Home Screen”.</p>
   <div id="net" hidden></div>
@@ -177,8 +177,8 @@ const FD=p=>`700 ${p}px Fredoka,"Trebuchet MS",sans-serif`,FB=p=>`700 ${p}px "Nu
 const DX=[0,1,0,-1],DY=[-1,0,1,0];
 /* openings of each tile's four spots (NW, NE, SE, SW), read from the Unity tile definitions; letters are open sides */
 const SHP=(()=>{const P=s=>[...s].reduce((b,ch,i)=>ch=='.'?b:b|1<<i,0),D={1:['N..W','N.S.','NE..','..SW'],2:['.ES.','N.SW','NES.','N..W'],3:['N.S.','N...','.ESW','NE.W'],4:['N..W','NE..','...W','.ESW'],5:['N.S.','N...','.ESW','NE.W'],6:['N.S.','NE..','.ES.','N.S.'],7:['N.SW','NE..','..SW','NE.W'],8:['..SW','NE..','.ESW','NE..']},o={};for(const k in D)o[k]=D[k].map(P);return o})();
-/* the sixteen tiles: [tile number, element, which spot holds it] and the Unity scene's layout */
-const SET=[[8,0,0],[4,0,0],[8,0,0],[6,0,0],[2,0,0],[7,0,0],[8,4,0],[1,0,0],[6,0,0],[1,1,3],[4,0,0],[5,0,0],[5,0,0],[4,3,2],[7,0,0],[3,2,1]],CLASSIC=[3,2,2,0,1,1,0,0,1,0,2,3,0,3,1,3];
+/* the sixteen tiles: [tile number, element, which spot holds it] */
+const SET=[[8,0,0],[4,0,0],[8,0,0],[6,0,0],[2,0,0],[7,0,0],[8,4,0],[1,0,0],[6,0,0],[1,1,3],[4,0,0],[5,0,0],[5,0,0],[4,3,2],[7,0,0],[3,2,1]];
 const EL=[null,{n:'Wind',c:0xbfe8ff},{n:'Fire',c:0xff6a1f},{n:'Earth',c:0x56b847},{n:'Water',c:0x1e90ff}];
 /* pawn colours to choose from; each player has a different one. NR is how many players can sit down */
 const NR=6,COL=[0xe63946,0xffc53d,0x8b5cf6,0x2b2d42,0x2a9d8f,0x3a86ff,0xff7a1a,0x3f9b35,0xff7ab8,0xf4f1e8,0x8a5230,0xb5e02f],CN=['Red','Gold','Violet','Ink','Teal','Sky','Orange','Green','Pink','White','Brown','Lime'],PIP=COL.map((_,i)=>[1,6,8,9,11].includes(i)?0x3a2a00:0xffffff);
@@ -218,9 +218,8 @@ const shuf=a=>{for(let i=a.length;i>1;){const j=Math.floor(Math.random()*i--);[a
 const clone=g=>JSON.parse(JSON.stringify(g));
 const srnd=G=>{let t=G.rs=(G.rs+0x6D2B79F5)|0;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};
 const sshuf=(G,a)=>{for(let i=a.length;i>1;){const j=Math.floor(srnd(G)*i--);[a[i],a[j]]=[a[j],a[i]]}return a};
-const layout=classic=>{if(classic)return SET.map(([code,el,en],i)=>({code,el,en,r:CLASSIC[i]}));
- for(let k=0;;k++){const o=shuf(SET.map(([code,el,en])=>({code,el,en,r:Math.floor(Math.random()*4)})));const bad=o.some((t,i)=>t.el&&((i&3)<3&&o[i+1].el||i<12&&o[i+4].el))||o[15].el||o[0].el;if(!bad||k>400)return o}};
-const mkG=(pl,ne,classic)=>{const deck=shuf([...Array(33)].map((_,i)=>i%11)),G={tiles:layout(classic),pl:pl.map((p,i)=>({...p,id:i,node:START,goals:shuf([1,2,3,4]).slice(0,ne),got:0,perks:[],cage:-1})),cages:[[],[]],locks:[],last:[],deck,disc:[],turn:0,phase:'order',ord:pl.map((_,i)=>i),roll:0,base:0,rots:[],maxRot:1,arm:{},moved:false,win:-1,ne};
+const layout=()=>{for(let k=0;;k++){const o=shuf(SET.map(([code,el,en])=>({code,el,en,r:Math.floor(Math.random()*4)})));const bad=o.some((t,i)=>t.el&&((i&3)<3&&o[i+1].el||i<12&&o[i+4].el))||o[15].el||o[0].el;if(!bad||k>400)return o}};
+const mkG=(pl,ne)=>{const deck=shuf([...Array(33)].map((_,i)=>i%11)),G={tiles:layout(),pl:pl.map((p,i)=>({...p,id:i,node:START,goals:shuf([1,2,3,4]).slice(0,ne),got:0,perks:[],cage:-1})),cages:[[],[]],locks:[],last:[],deck,disc:[],turn:0,phase:'order',ord:pl.map((_,i)=>i),roll:0,base:0,rots:[],maxRot:1,arm:{},moved:false,win:-1,ne};
  for(const p of G.pl)drawP(G,p,1);return fixG(G)};
 const fixG=G=>{for(const[k,v]of[['rs',Math.random()*2**31|0],['trail',[]],['used',0],['spent',[]],['cageOpt',false],['wallUsed',false],['borderUsed',false],['arm',{}],['rots',[]],['last',[]],['locks',[]]])if(G[k]==null)G[k]=v;return G};
 const drawP=(G,p,n)=>{for(let i=0;i<n;i++){if(!G.deck.length){G.deck=sshuf(G,G.disc);G.disc=[]}if(G.deck.length)p.perks.push(G.deck.pop())}};
@@ -392,8 +391,8 @@ const drive=()=>{if(NET.on&&!NET.host&&phase=='play')return;if(!G||G.win>=0||!id
 const fallback=p=>{delete p.plan;if(!G.rots.length){for(let t=0;t<16;t++)for(const d of[1,-1])if(act(p.id,{a:'rot',t,d}))return}act(p.id,{a:'end'})};
 const stage=()=>{if(roller&&!roller.done)roller=null;Q=[];cur=null;shown=[];SH=clone(G);parts=[];drive.b=false;timers=[];cover=-1;sel=-1;mode=null;note='';best=null;bestKey='';for(const p of G.pl)delete p.plan};
 const enter=()=>{fixG(G);phase='play';$('menu').hidden=true;$('hud').hidden=false;$('bvr2').hidden=!vrOK||!!xr;stage();begun();save()};
-const start=l=>{G=mkG(l,ne,$('obd').value=='1');const h=G.pl.find(p=>p.human);view=h?h.id:0;resetDie();enter()};
-const demo=()=>{G=mkG(CN.slice(0,NR).map((n,i)=>({name:n,human:false,c:i})),3,false);stage();resetDie();begun()};
+const start=l=>{G=mkG(l,ne);const h=G.pl.find(p=>p.human);view=h?h.id:0;resetDie();enter()};
+const demo=()=>{G=mkG(CN.slice(0,NR).map((n,i)=>({name:n,human:false,c:i})),3);stage();resetDie();begun()};
 const toMenu=()=>{netLeave();phase='menu';$('hud').hidden=true;$('menu').hidden=false;$('bres').hidden=!store();msg='';if(xr)xr.end();demo()};
 
 /* ===== where things are =====
@@ -727,11 +726,11 @@ const netHost=async lobby=>{if(!LOBBY||NET.on)return;audio();lobby=lobby===true;
  if(!rows.some(s=>s.k=='o'))return netSay('Set at least one more row to Person: that is a seat for a friend.');
  const code=(Math.random().toString(36).slice(2)+'000000').slice(0,6);netSay('Opening your game…');let room;
  try{room=await LOBBY.join('tup-'+code)}catch(e){return netSay('Could not open an online game right now. Try again in a moment.')}
- netReset();Object.assign(NET,{on:true,host:true,code,room,seats:rows,seat:0,dirty:true,term:1,opt:[$('oel').value,$('obd').value,lobby?'1':'0']});netSay('');room.onPeers(netPeers,()=>netEnd('The connection to online play was lost.'));netMenu()};
+ netReset();Object.assign(NET,{on:true,host:true,code,room,seats:rows,seat:0,dirty:true,term:1,opt:[$('oel').value,'0',lobby?'1':'0']});netSay('');room.onPeers(netPeers,()=>netEnd('The connection to online play was lost.'));netMenu()};
 const netStart=()=>{if(!NET.on||!NET.host||NET.started)return;audio();const l=[];
  if(isOpen()){if(!NET.seats.some(s=>s.k=='p'))return;NET.seats=NET.seats.filter(s=>s.k!='o')}
  for(const s of NET.seats){s.i=l.length;if(s.k=='o'){s.k='w';s.n=CN[s.c]}l.push({name:s.n||CN[s.c],human:s.k=='h'||s.k=='p',c:s.c})}
- ne=+$('oel').value;G=mkG(l,ne,$('obd').value=='1');view=NET.seat=NET.seats.find(s=>s.k=='h').i;NET.started=true;NET.st=netState(G);NET.k=NET.n=0;NET.hk=hashS(JSON.stringify(NET.st));NET.tail=[];NET.dirty=true;resetDie();enter()};
+ ne=+$('oel').value;G=mkG(l,ne);view=NET.seat=NET.seats.find(s=>s.k=='h').i;NET.started=true;NET.st=netState(G);NET.k=NET.n=0;NET.hk=hashS(JSON.stringify(NET.st));NET.tail=[];NET.dirty=true;resetDie();enter()};
 /* a guest */
 const guestPeers=ch=>{if(!NET.on||NET.host)return;const ps=ch.peers;NET.me=ps.find(p=>p.sameTab)?.peer||NET.me;
  const H=hostsIn(ps).find(p=>termOf(p)>=NET.term);if(!H){if(NET.hostPeer&&!NET.lostT){NET.lostT=NET.lost0=Date.now();NET.sick=false;uiDirty=true;netTell('The host has gone. Finding a new host…')}return}
@@ -772,7 +771,7 @@ const netPromote=()=>{const me=NET.seats.find(s=>s.k=='p'&&s.p==NET.me),old=NET.
  for(const p of NET.room.peers()){const n=p.presence?.rq?.n;if(typeof n=='number')NET.seen.set(p.peer,n)}
  if(NET.started){NET.st=netState(G);NET.k=NET.n=NET.ai;NET.hk=hashS(JSON.stringify(NET.st))}
  me.k='h';me.p='';if(old){old.p=NET.hostPeer;seatGone(old)}for(const s of NET.seats)if(s.k=='p'&&!here.has(s.p))seatGone(s);
- NET.hostPeer='';if(Array.isArray(NET.opt)){$('oel').value=NET.opt[0];$('obd').value=NET.opt[1]}
+ NET.hostPeer='';if(Array.isArray(NET.opt)){$('oel').value=NET.opt[0]}
  NET.room.presence({rq:null,j:null}).catch(()=>{});drive.b=false;netTell('The host has gone, so you are the host now.');hostPub();netMenu()};
 /* someone else took over while we were away: go back to being a player */
 const netDemote=()=>{Object.assign(NET,{host:false,heir:false,gen:NET.gen+1,busy:false,pend:null,inbox:[],tail:[],dirty:false,lob:'',hostPeer:'',resync:true,rq:0,opt:null});NET.hs.clear();NET.buf.clear();
@@ -792,7 +791,7 @@ const el=(t,txt,cl)=>{const e=document.createElement(t);if(txt!=null)e.textConte
 const netMenu=()=>{const box=$('net'),mode=NET.on?NET.host?'host':'guest':'';$('menu').dataset.net=NET.heir?'guest':mode;$('menu').toggleAttribute('data-open',NET.on&&isOpen());$('bhost').hidden=!LOBBY||NET.on;box.hidden=!LOBBY&&!netNote;
  $('rows').querySelectorAll('.sw').forEach(x=>NET.on&&x.remove());
  for(let i=0;i<NR;i++){$('n'+i).disabled=$('k'+i).disabled=$('c'+i).disabled=!!NET.on;const s=NET.host&&!NET.heir&&NET.seats.find(s=>s.r==i);if(s&&i&&s.k!='a'&&!isOpen()){$('n'+i).value=s.k=='p'?s.n:'';$('n'+i).placeholder='Waiting for a friend…'}}
- $('oel').disabled=$('obd').disabled=!!NET.on;
+ $('oel').disabled=!!NET.on;
  const kids=[];if(netNote)kids.push(el('p',netNote,'nn'));
  if(!LOBBY){box.replaceChildren(...kids);return}
  if(!NET.on&&hostAsk){kids.push(el('h2','Host online game'),el('p','Who can play?'));
