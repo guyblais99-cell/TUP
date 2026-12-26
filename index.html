@@ -494,8 +494,8 @@ const worldM=mesh(m=>{
  /* board frame and the border lane */
  m.cbox(0,TY+.008,0,FR*2,.016,FR*2,.004,0x223a45,1);const rw=FR-HB-.004,rc=HB+.004+rw/2,rh=LY-TY;
  m.cbox(0,TY+rh/2,-rc,FR*2,rh,rw,.006,0x2c4a57,1);m.cbox(0,TY+rh/2,rc,FR*2,rh,rw,.006,0x2c4a57,1);m.cbox(-rc,TY+rh/2,0,rw,rh,HB*2+.01,.006,0x2c4a57,1);m.cbox(rc,TY+rh/2,0,rw,rh,HB*2+.01,.006,0x2c4a57,1);
- for(let k=0;k<36;k++){if(k%9==0)continue;const q=ringXZ(k);m.cyl(q[0],LY,q[1],.009,.008,.002,12,0xc9a45c,1)}
- {const s=ringXZ(18),f=ringXZ(0);m.cyl(s[0],LY,s[1],.03,.028,.004,24,0xff5b3a,1);m.cyl(f[0],LY,f[1],.03,.028,.004,24,0xffc53d,1);for(let i=0;i<8;i++){const a=i/8*TAU;m.cyl(f[0]+Math.cos(a)*.017,LY+.004,f[1]+Math.sin(a)*.017,.0045,.0045,.001,8,i%2?0xffffff:0x10232b)}}
+ for(let k=0;k<36;k++){if(k==0||k==18)continue;const q=ringXZ(k);m.cyl(q[0],LY,q[1],.009,.008,.002,12,0xc9a45c,1)}
+ {const s=ringXZ(18),f=ringXZ(0);m.cyl(s[0],LY,s[1],.03,.028,.004,24,0xff5b3a,1);m.cyl(f[0],LY,f[1],.03,.028,.004,24,0xffc53d,1);}
 });
 const trayM=mesh(m=>{const w=.52,d=.24,wt=.02,wh=.045;m.cbox(0,TY+.004,0,w+wt*2,.008,d+wt*2,.002,0xb8452f);for(const s of[-1,1]){m.cbox(0,TY+wh/2,s*(d/2+wt/2),w+wt*2,wh,wt,.006,0x6e452a,1);m.cbox(s*(w/2+wt/2),TY+wh/2,0,wt,wh,d,.006,0x6e452a,1)}});
 
