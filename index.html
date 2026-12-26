@@ -62,7 +62,7 @@ button:disabled{opacity:.45;cursor:default}
 #bhost{background:#2fb3a0;color:#04201c}.go button.mus{background:#ffffff22;color:#fff;box-shadow:inset 0 0 0 2px #ffffff55}
 #net{margin:6px 0 4px;max-width:56ch}#net h2{font-size:20px;margin:10px 0 6px;color:var(--sun)}#net p{margin:0 0 8px}#net>button{display:block;width:100%;text-align:left;margin:0 0 7px;min-height:48px}#net .nn{font-weight:700}
 .nseats{display:grid;gap:4px;margin:0 0 10px}.nseats div{display:flex;gap:8px;align-items:center}.nseats i{width:16px;height:16px;border-radius:50%;flex:none;box-shadow:0 0 0 2px #fff6}
-#menu[data-net=host] .in>.go,#menu[data-net=guest] .in>.go,#menu[data-net=host] #colhint,#menu[data-net=guest] #colhint,#menu[data-net=guest] :is(#rows,.opt){display:none}#menu :is(input,select):disabled{opacity:.75}
+#menu[data-net=host][data-open] #rows,#menu[data-net=host] .in>.go,#menu[data-net=guest] .in>.go,#menu[data-net=host] #colhint,#menu[data-net=guest] #colhint,#menu[data-net=guest] :is(#rows,.opt){display:none}#menu :is(input,select):disabled{opacity:.75}
 details{margin-top:12px;max-width:56ch}summary{cursor:pointer;font-weight:700;padding:8px 0}li{margin:4px 0}#rules h3{font:600 18px Fredoka,"Trebuchet MS",sans-serif;color:var(--sun);margin:14px 0 4px}ol,ul{margin:0;padding-left:22px}
 @media(max-width:700px){#menu{background:#08202ad4}}
 </style></head><body>
@@ -721,14 +721,18 @@ const hostPump=()=>{if(NET.started&&phase=='play'&&!NET.busy&&NET.inbox.length&&
   else if(r.a.a=='roll'){if(G.phase!='roll')done();else{const v=clamp(r.a.v|0,1,6);NET.busy=true;throwDice([G.pl[r.seat].c],()=>{if(NET.gen!=gen)return;NET.busy=false;act(r.seat,{a:'roll',v});done()},null,null,[v])}}
   else{act(r.seat,r.a);done()}}
  if(NET.dirty)hostPub()};
-const netHost=async()=>{if(!LOBBY||NET.on)return;audio();if(LOBBY.connected&&!LOBBY.connected())return netSay('Still connecting to online play. Check the internet and try again in a moment.');const kind={Person:'o',Computer:'a',Empty:''};
- if($('k0').value!='Person')return netSay('Set the first row to Person. That seat is yours.');
- const rows=PC.map((c,i)=>({r:i,c,k:i==0?'h':kind[$('k'+i).value],n:i==0?clean($('n0').value)||'Host':$('k'+i).value=='Computer'?clean($('n'+i).value)||CN[c]:''})).filter(s=>s.k);
+/* an open lobby has no computer players: every seat waits for a friend, and seats nobody took are left out at the start.
+   It travels as the third option, so whoever takes over as host knows it too */
+const isOpen=()=>NET.opt?.[2]=='1';
+const netHost=async lobby=>{if(!LOBBY||NET.on)return;audio();lobby=lobby===true;hostAsk=false;if(LOBBY.connected&&!LOBBY.connected())return netSay('Still connecting to online play. Check the internet and try again in a moment.');const kind={Person:'o',Computer:'a',Empty:''};
+ if(!lobby&&$('k0').value!='Person')return netSay('Set the first row to Person. That seat is yours.');
+ const rows=PC.map((c,i)=>({r:i,c,k:i==0?'h':lobby?'o':kind[$('k'+i).value],n:i==0?clean($('n0').value)||'Host':!lobby&&$('k'+i).value=='Computer'?clean($('n'+i).value)||CN[c]:''})).filter(s=>s.k);
  if(!rows.some(s=>s.k=='o'))return netSay('Set at least one more row to Person: that is a seat for a friend.');
  const code=(Math.random().toString(36).slice(2)+'000000').slice(0,6);netSay('Opening your game…');let room;
  try{room=await LOBBY.join('tup-'+code)}catch(e){return netSay('Could not open an online game right now. Try again in a moment.')}
- netReset();Object.assign(NET,{on:true,host:true,code,room,seats:rows,seat:0,dirty:true,term:1,opt:[$('oel').value,$('obd').value]});netSay('');room.onPeers(netPeers,()=>netEnd('The connection to online play was lost.'));netMenu()};
+ netReset();Object.assign(NET,{on:true,host:true,code,room,seats:rows,seat:0,dirty:true,term:1,opt:[$('oel').value,$('obd').value,lobby?'1':'0']});netSay('');room.onPeers(netPeers,()=>netEnd('The connection to online play was lost.'));netMenu()};
 const netStart=()=>{if(!NET.on||!NET.host||NET.started)return;audio();const l=[];
+ if(isOpen()){if(!NET.seats.some(s=>s.k=='p'))return;NET.seats=NET.seats.filter(s=>s.k!='o')}
  for(const s of NET.seats){s.i=l.length;if(s.k=='o'){s.k='w';s.n=CN[s.c]}l.push({name:s.n||CN[s.c],human:s.k=='h'||s.k=='p',c:s.c})}
  ne=+$('oel').value;G=mkG(l,ne,$('obd').value=='1');view=NET.seat=NET.seats.find(s=>s.k=='h').i;NET.started=true;NET.st=netState(G);NET.k=NET.n=0;NET.hk=hashS(JSON.stringify(NET.st));NET.tail=[];NET.dirty=true;resetDie();enter()};
 /* a guest */
@@ -785,27 +789,29 @@ const netLeave=()=>{if(!NET.on)return;const r=NET.room,was=NET.host;netReset();r
 const netEnd=t=>{const p=phase=='play';netLeave();if(p)toMenu();netSay(t)};
 const netPump=()=>{if(!NET.on)return;if(NET.host)hostPump();else guestPump()};
 /* the online part of the menu */
-let netNote='';const netSay=t=>{netNote=t;netMenu()};
+let netNote='',hostAsk=false;/* hostAsk: choosing which kind of game to host */const netSay=t=>{netNote=t;netMenu()};
 const lobbyPeers=()=>{NET.games=LOBBY.peers().filter(p=>!p.sameTab&&p.kind=='viewer'&&p.presence?.gm&&/^[a-z0-9]{1,12}$/.test(p.presence.gm.c)).map(p=>p.presence.gm);netMenu()};
 const el=(t,txt,cl)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(cl)e.className=cl;return e};
-const netMenu=()=>{const box=$('net'),mode=NET.on?NET.host?'host':'guest':'';$('menu').dataset.net=NET.heir?'guest':mode;$('bhost').hidden=!LOBBY||NET.on;box.hidden=!LOBBY&&!netNote;
+const netMenu=()=>{const box=$('net'),mode=NET.on?NET.host?'host':'guest':'';$('menu').dataset.net=NET.heir?'guest':mode;$('menu').toggleAttribute('data-open',NET.on&&isOpen());$('bhost').hidden=!LOBBY||NET.on;box.hidden=!LOBBY&&!netNote;
  $('rows').querySelectorAll('.sw').forEach(x=>NET.on&&x.remove());
- for(let i=0;i<NR;i++){$('n'+i).disabled=$('k'+i).disabled=$('c'+i).disabled=!!NET.on;const s=NET.host&&!NET.heir&&NET.seats.find(s=>s.r==i);if(s&&i&&s.k!='a'){$('n'+i).value=s.k=='p'?s.n:'';$('n'+i).placeholder='Waiting for a friend…'}}
+ for(let i=0;i<NR;i++){$('n'+i).disabled=$('k'+i).disabled=$('c'+i).disabled=!!NET.on;const s=NET.host&&!NET.heir&&NET.seats.find(s=>s.r==i);if(s&&i&&s.k!='a'&&!isOpen()){$('n'+i).value=s.k=='p'?s.n:'';$('n'+i).placeholder='Waiting for a friend…'}}
  $('oel').disabled=$('obd').disabled=!!NET.on;
  const kids=[];if(netNote)kids.push(el('p',netNote,'nn'));
  if(!LOBBY){box.replaceChildren(...kids);return}
- if(!NET.on){kids.push(el('h2','Online games'));const open=NET.games.filter(g=>g.f>0);
+ if(!NET.on&&hostAsk){kids.push(el('h2','Host online game'),el('p','Who can play?'));
+  for(const[t,f]of[['Open lobby · real players only, 2 to 6',()=>netHost(true)],['Use the players set above · computers can play too',()=>netHost()],['Cancel',()=>{hostAsk=false;netSay('')}]]){const b=el('button',t);b.type='button';b.onclick=f;kids.push(b)}}
+ else if(!NET.on){kids.push(el('h2','Online games'));const open=NET.games.filter(g=>g.f>0);
   if(!open.length)kids.push(el('p',LOBBY.connected&&!LOBBY.connected()?'Connecting to online play…':'No games are open right now. Host one, and friends who open this page can join it here.'));
   for(const g of open){const b=el('button',`Join ${clean(g.n)||'a friend'}’s game · ${g.s?'in play, take over a computer seat':`${g.f} seat${g.f>1?'s':''} free`}`);b.onclick=()=>netJoin(g.c);kids.push(b)}}
  else{const seats=el('div',null,'nseats');for(const s of NET.seats){const d=el('div'),i=el('i');i.style.background=css(COL[s.c]);
    const you=NET.host?s.k=='h':s.k=='p'&&s.p==NET.me;d.append(i,el('span',s.k=='o'?'Open seat':s.k=='w'?`${clean(s.n)||CN[s.c]}, computer (open)`:`${clean(s.n)||CN[s.c]}${you?' (you)':''}${s.k=='a'?', computer':s.k=='h'&&!NET.host?', host':''}`));seats.append(d)}
   const mySeat=NET.seats.find(s=>NET.host?s.k=='h':s.k=='p'&&s.p==NET.me),cols=mySeat&&!NET.started?[el('p','Your pawn colour'),swatches(mySeat.c,NET.seats.filter(s=>s!=mySeat&&s.k!='o').map(s=>s.c),c=>{if(NET.host){netColour(mySeat,c);NET.dirty=true;netMenu()}else NET.room?.presence({cl:c}).catch(()=>{})})]:[];
-  if(NET.host){kids.push(el('h2','Your online game'),el('p',NET.seats.some(s=>s.k=='p')?'Friends are here. Start when everyone has a seat.':'Waiting for friends. They open this page and tap your game under Online games. Seats left open are played by the computer until someone joins.'),seats,...cols);
-   const go=el('div',null,'go'),b1=el('button','Start game'),b2=el('button','Cancel');b1.id='bnstart';b1.onclick=netStart;b2.onclick=netLeave;go.append(b1,b2);kids.push(go)}
+  if(NET.host){kids.push(el('h2','Your online game'),el('p',isOpen()?(n=>n>1?`${n} players are here. Start when everyone has joined: empty seats are left out.`:'Waiting for friends. They open this page and tap your game under Online games. You can start once one has joined.')(NET.seats.filter(s=>s.k=='h'||s.k=='p').length):NET.seats.some(s=>s.k=='p')?'Friends are here. Start when everyone has a seat.':'Waiting for friends. They open this page and tap your game under Online games. Seats left open are played by the computer until someone joins.'),seats,...cols);
+   const go=el('div',null,'go'),b1=el('button','Start game'),b2=el('button','Cancel');b1.id='bnstart';b1.onclick=netStart;b1.disabled=isOpen()&&!NET.seats.some(s=>s.k=='p');b2.onclick=netLeave;go.append(b1,b2);kids.push(go)}
   else{const me=NET.seats.find(s=>s.k=='p'&&s.p==NET.me);kids.push(el('h2','Online game'),el('p',!NET.hostPeer?'Finding the game…':me?`You are ${CN[me.c]}. Waiting for the host to start.`:'Taking a seat…'),seats,...cols);
    const go=el('div',null,'go'),b=el('button','Leave');b.onclick=netLeave;go.append(b);kids.push(go)}}
  box.replaceChildren(...kids)};
-$('bhost').onclick=netHost;addEventListener('pointerdown',()=>audio(),{once:true});addEventListener('keydown',()=>audio(),{once:true});
+$('bhost').onclick=()=>{audio();hostAsk=!hostAsk;netSay('');if(hostAsk)$('net').scrollIntoView({block:'nearest'})};addEventListener('pointerdown',()=>audio(),{once:true});addEventListener('keydown',()=>audio(),{once:true});
 
 
 /* ===== panels in the headset ===== */
