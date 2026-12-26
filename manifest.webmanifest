@@ -1,0 +1,20 @@
+{
+  "id": "unforgiving-path",
+  "name": "The Unforgiving Path",
+  "short_name": "Unforgiving Path",
+  "description": "A 3D and VR board game for two to six players. Turn the maze, find your elements and race to the finish.",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0d2c36",
+  "theme_color": "#0d2c36",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

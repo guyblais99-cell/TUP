@@ -2,6 +2,12 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>The Unforgiving Path</title>
 <meta name="claude:search" content="The Unforgiving Path, a 3D and VR board game for two to six players. Roll a real tumbling die, turn one of sixteen maze tiles a quarter turn to open a path, then walk your pawn to your secret element: wind, fire, earth or water. Collect all of them and race to the finish corner, using perk cards and cages to slow your rivals. Set in a cosy garden gazebo, with a choice of pawn colours. Plays on a phone, a computer or a VR headset, against computer players or pass and play.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0d2c36">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Unforgiving Path"><meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito+Sans:wght@400;600;700&display=swap">
 <style>
 :root{--ink:#10232b;--deep:#0d2c36;--cream:#fbf5e8;--coral:#ff5b3a;--sun:#ffc53d;color-scheme:dark}
@@ -75,7 +81,8 @@ details{margin-top:12px;max-width:56ch}summary{cursor:pointer;font-weight:700;pa
   <p id="colhint">Tap a coloured circle to choose that player’s pawn colour.</p>
   <div id="rows"></div>
   <div class="opt"><label>Elements to collect<select id="oel"><option value="2">2, quick</option><option value="3">3</option><option value="4" selected>4, full game</option></select></label><label>Board<select id="obd"><option value="0">Shuffled</option><option value="1">Classic layout</option></select></label></div>
-  <div class="go"><button id="bvr" disabled>Enter VR</button><button id="bplay">Play on this screen</button><button id="bhost" hidden>Host online game</button><button id="bmus2" class="mus">Music on</button><button id="bres" hidden>Continue saved game</button></div>
+  <div class="go"><button id="bvr" disabled>Enter VR</button><button id="bplay">Play on this screen</button><button id="bhost" hidden>Host online game</button><button id="bmus2" class="mus">Music on</button><button id="bres" hidden>Continue saved game</button><button id="binst" class="mus" hidden>Install app</button></div>
+  <p id="insthow" role="status" hidden>To install on iPhone or iPad: open the browser’s Share menu, then choose “Add to Home Screen”.</p>
   <div id="net" hidden></div>
   <div id="vrnote">Looking for a headset…</div>
   <details id="rules"><summary>How to play</summary>
@@ -964,5 +971,16 @@ setInterval(()=>{const n=performance.now();if(n-beat<400)return;let t=Math.min((
 const hot=self.claude?.hot;hot?.snapshot?.(()=>phase=='play'&&G&&!NET.on?{g:G,view}:{});
 const boot=d=>{$('bres').hidden=!store();demo();netMenu();(async()=>{let r=null;if(self.claude){try{r=await self.claude.use?.('room')}catch(e){}}else try{r=relayHub()}catch(e){}LOBBY=r||null;if(LOBBY){LOBBY.onPeers(lobbyPeers,()=>{LOBBY=null;netMenu()})}netMenu()})();if(d&&d.g){G=d.g;view=d.view|0;resetDie();enter()}document.fonts?.ready.then(()=>{mkLabels();uiDirty=true});if(window.TESTHOOK)window.TESTHOOK({frame,update,act,orderDone,get G(){return G},get SH(){return SH},get Q(){return Q},get view(){return view},get msg(){return msg},get dice(){return dice},acts,mine,idle,reach,nb,open,goalNode,aiPlan,start,begin,click,pick,humanRoll,usePerk,get sel(){return sel},set sel(v){sel=v},get cover(){return cover},paths,rolling,canCage,moveCap,NET,netHost,netJoin,netStart,netLeave,stHash,look,get AMB(){return AMB},get AC(){return AC},audio,get LOBBY(){return LOBBY},get note(){return note},netState,get shown(){return shown},cardFace,PERK,pathT,get cur(){return cur},panels:()=>{drawPanels();return PANELS.map(p=>p.c.canvas.toDataURL())},PANELS,cageAt,cageTargets,birdCall,TRAY,get hands(){return hands},camToggle});requestAnimationFrame(flat)};
 hot?.ready?hot.ready(boot):boot(hot?.data??{});
+}
+</script><script>
+/* installable app: offline support and the Install button (skipped when opened as a plain file or inside Claude) */
+if(!self.claude&&/^https?:$/.test(location.protocol)){
+const b=document.getElementById('binst'),how=document.getElementById('insthow'),installed=matchMedia('(display-mode:standalone)').matches||navigator.standalone===true;
+const ios=/iPhone|iPad/.test(navigator.userAgent)||navigator.platform=='MacIntel'&&navigator.maxTouchPoints>1;let ask=null;
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(e=>console.warn('Offline support is off:',e));
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;b.hidden=false});
+addEventListener('appinstalled',()=>{ask=null;b.hidden=true});
+if(ios&&!installed)b.hidden=false;
+b.onclick=async()=>{if(!ask){how.hidden=!how.hidden;return}const a=ask;ask=null;b.hidden=true;await a.prompt()};
 }
 </script></body></html>
