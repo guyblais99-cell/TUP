@@ -22,7 +22,8 @@ button:disabled{opacity:.45;cursor:default}
 #seats i{width:18px;height:18px;border-radius:50%;flex:none;box-shadow:0 0 0 2px #fff6}
 #seats em{display:flex;gap:3px;font-style:normal}#seats em s{width:11px;height:11px;border-radius:50%;background:#ffffff30;text-decoration:none}
 #seats small{font-size:13px;white-space:nowrap}#seats .pk{background:#ffc53d;color:#10232b;border-radius:5px;padding:0 6px;font-weight:700}@media(max-width:620px){#seats .lg{display:none}}#seats .st{color:#ff8a6b;font-weight:700}#seats .on .st{color:#a82a10}
-#tools{position:absolute;top:10px;right:10px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:52vw}#tools button{font-size:15px;padding:6px 12px}
+#tools{position:absolute;top:10px;right:10px;z-index:2;display:grid;justify-items:end;gap:8px}#bset{display:flex;align-items:center;gap:8px;font-size:15px;padding:6px 14px}#bset[aria-expanded=true]{background:var(--sun)}
+#setp{pointer-events:auto;display:grid;gap:6px;width:210px;max-height:calc(100vh - 76px);overflow:auto;padding:8px;border-radius:18px;background:#0b232bf2}#setp button{width:100%;text-align:left;font-size:16px}#setp #bvr2{background:var(--coral);color:#2a0a02}#setp #bmenu{background:#ffffff1c;color:#fff}
 #low{position:absolute;inset:auto 0 max(10px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:8px;padding:0 10px}
 #say{background:#0b232bee;color:#fff;border-radius:14px;padding:7px 16px;text-align:center;max-width:640px;white-space:pre-line}#say:empty{display:none}
 #acts{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
@@ -39,7 +40,7 @@ button:disabled{opacity:.45;cursor:default}
  #acts{gap:6px}#acts button{font-size:14px;min-height:38px;padding:4px 12px}#mine{flex-direction:row;align-items:stretch;justify-content:center}
  #goal{padding:3px 9px 3px 3px;gap:6px}#goal canvas{width:40px;height:40px}#goal b{font-size:15px}#goal span{font-size:11px}
  #hand{max-width:calc(100vw - 150px)}#hand div{width:108px;padding:4px 7px 5px;border-top-width:5px}#hand b{font-size:13px}#hand span{font-size:11px}#hand button{min-height:28px;font-size:13px}
- #seats{gap:3px}#seats div{font-size:12px;padding:2px 7px 2px 4px}#seats i{width:14px;height:14px}#tools button{font-size:13px;min-height:36px;padding:4px 10px}}
+ #seats{gap:3px}#seats div{font-size:12px;padding:2px 7px 2px 4px}#seats i{width:14px;height:14px}#bset{font-size:14px;padding:4px 12px}}
 #menu{position:fixed;inset:0;overflow:auto;display:flex;background:linear-gradient(90deg,#08202af2,#08202ac4 46%,#08202a00 80%)}
 #menu .in{margin:auto 0;width:min(560px,100%);padding:22px 20px 28px;color:#fff}
 #menu h1{font-size:clamp(40px,8vw,66px);margin:0 0 10px;color:var(--sun);max-width:9em}#menu p{margin:0 0 14px;max-width:50ch}
@@ -62,7 +63,8 @@ details{margin-top:12px;max-width:56ch}summary{cursor:pointer;font-weight:700;pa
 <canvas id="c" aria-label="The Unforgiving Path board on a small round table in a garden gazebo"></canvas>
 <div id="hud" hidden>
   <div id="seats"></div>
-  <div id="tools"><button id="bvr2" hidden>Enter VR</button><button id="bcam">Top view</button><button id="bsnd">Sound on</button><button id="bmus">Music on</button><button id="bmenu">Menu</button></div>
+  <div id="tools"><button id="bset" aria-expanded="false" aria-controls="setp"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="8" cy="17" r="2.6" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>Settings</button>
+    <div id="setp" role="group" aria-label="Settings" hidden><button id="bvr2" hidden>Enter VR</button><button id="bcam">Top view</button><button id="bsnd">Sound on</button><button id="bmus">Music on</button><button id="bmenu">Main menu</button></div></div>
   <div id="low"><div id="say" role="status"></div><div id="acts"></div>
     <div id="mine"><div id="goal"><canvas id="gi" width="128" height="128"></canvas><div><span id="gk"></span><b class="f" id="gn"></b></div></div><div id="hand" aria-label="Your perk cards"></div></div></div>
 </div>
@@ -87,8 +89,8 @@ details{margin-top:12px;max-width:56ch}summary{cursor:pointer;font-weight:700;pa
   <details><summary>Controls</summary><ul><li><b>VR:</b> point and pull the trigger to pick. Grab the die with trigger or grip and throw it. Stick left or right moves you round the table, up or down leans in. A or X rolls, B or Y re-centres. Floating panels move: point at one, hold the grip and carry it, and push the stick to send it away or pull it closer.</li><li><b>Touch:</b> flick or tap the die to roll. Tap a tile, then a round arrow to turn it. Tap a glowing spot to move. Drag to look, pinch to zoom.</li><li><b>Mouse and keys:</b> click to pick, drag to look, wheel to zoom. Space rolls, Q and E turn the chosen tile, T switches to top view.</li></ul></details>
 </div></div>
 <script>
-/* which way the view turns when it is dragged: -1 drags right to look right, 1 is the other way round; remembered on this device */
-const LOOK={s:-1};try{if(localStorage.lookFlip=='1')LOOK.s=1}catch(e){}
+/* which way the view turns when it is dragged: -1 drags right to look right, 1 (the default) is the other way round; remembered on this device */
+const LOOK={s:1};try{if(localStorage.lookFlip=='0')LOOK.s=-1}catch(e){}
 {const mk=(t,p)=>Object.assign(document.createElement(t),p),box=mk('label',{textContent:'Dragging the view'}),sel=mk('select',{id:'lookway'}),btn=mk('button',{id:'blook',type:'button'});
 box.style.cssText='display:block;max-width:340px;margin:10px 0;font-weight:700;font-size:17px';sel.style.cssText='display:block;width:100%;min-height:44px;padding:0 10px;border:0;border-radius:4px;font:inherit;background:#fff;color:#1c1424';
 sel.append(new Option('Drag right to look right','-1'),new Option('Drag right to look left','1'));box.append(sel);
@@ -598,6 +600,10 @@ cv.addEventListener('pointerup',rel);cv.addEventListener('pointercancel',rel);cv
 cv.addEventListener('wheel',e=>{e.preventDefault();look.z=clamp(look.z+e.deltaY*.0008,-.8,.6)},{passive:false});
 addEventListener('keydown',e=>{if(phase!='play'||/INPUT|SELECT/.test(e.target.tagName))return;const k=e.key.toLowerCase();if(k=='t')camToggle();if((k=='q'||k=='e')&&sel>=0&&mine())play({a:'rot',t:sel,d:k=='q'?-1:1});if(e.code=='Space'&&e.target.tagName!='BUTTON'){e.preventDefault();if(canRoll())humanRoll()}if(e.key=='Escape'&&(mode||sel>=0)){mode=null;sel=-1;begun()}});
 const camToggle=()=>{camTop=!camTop;look.x=0;$('bcam').textContent=camTop?'Table view':'Top view'};
+/* the settings list: opens from its button; a tap anywhere else or Escape closes it, and so does anything that changes the view */
+const setOpen=o=>{$('setp').hidden=!o;$('bset').setAttribute('aria-expanded',o)};$('bset').onclick=()=>setOpen($('setp').hidden);
+addEventListener('pointerdown',e=>{if(!$('tools').contains(e.target))setOpen(false)},true);addEventListener('keydown',e=>{if(e.key=='Escape'&&!$('setp').hidden){setOpen(false);$('bset').focus();e.stopImmediatePropagation()}},true);
+for(const i of['bvr2','bcam','bmenu'])$(i).addEventListener('click',()=>setOpen(false));
 $('bcam').onclick=camToggle;$('bsnd').onclick=()=>{mute=!mute;$('bsnd').textContent=mute?'Sound off':'Sound on'};
 const musLabel=()=>{$('bmus').textContent=$('bmus2').textContent=musicOn?'Music on':'Music off'};musLabel();
 $('bmus').onclick=$('bmus2').onclick=()=>{audio();musicOn=!musicOn;try{localStorage.tupMusic=musicOn?'1':'0'}catch(e){}musLabel()};$('bmenu').onclick=toMenu;
@@ -630,7 +636,7 @@ const relay=(url,on)=>{let ws,buf,hb,isUp=false,dead=false,heard=0,wait=1000;con
   me.onmessage=e=>{heard=Date.now();const a=new Uint8Array(e.data),j=new Uint8Array(buf.length+a.length);j.set(buf);j.set(a,buf.length);buf=j;for(;;){let i=1,n=0,m=0;for(;;){if(i>=buf.length)return;const c=buf[i++];n+=(c&127)<<m;m+=7;if(c<128)break}if(buf.length<i+n)return;const k=buf[0]>>4,b=buf.slice(i,i+n);buf=buf.slice(i+n);
    if(k==2){if(b[1])return me.close();isUp=true;wait=1000;subs.forEach(sub);on.open?.()}if(k==3&&!dead){const q=b[0]*256+b[1],t=DEC.decode(b.slice(2,2+q));let v;try{v=JSON.parse(DEC.decode(b.slice(2+q)))}catch(_){continue}if(v&&typeof v=='object')on.msg(t,v)}}};
   me.onclose=()=>{if(me!=ws)return;clearInterval(hb);isUp=false;if(dead)return;on.down?.();setTimeout(()=>dead||go(),wait);wait=Math.min(wait*2,20000)};clearInterval(hb);hb=setInterval(()=>{if(Date.now()-heard>35000)return me.close();raw(0xC0,[])},12000)};go();
- return{sub:t=>{if(!subs.includes(t))subs.push(t);if(isUp)sub(t)},pub:(t,v)=>{if(isUp)raw(0x30,[...mstr(t),...ENC.encode(v)])},get up(){return isUp}}};
+ return{sub:t=>{if(!subs.includes(t))subs.push(t);if(isUp)sub(t)},pub:(t,v)=>{if(isUp)raw(0x30,[...mstr(t),...ENC.encode(v)])},get up(){return isUp},get fresh(){return isUp&&Date.now()-heard<6000}}};
 const relayHub=()=>{const me='p'+rid(11),rooms=new Map;let links=[];
  const mk=name=>{const T=RROOT+String(name).replace(/[^a-z0-9_.-]/g,'').slice(0,48)+'/p';let pres=Object.freeze({}),seq=0,subs=[],alive=true,tm=0,tick=Date.now();const others=new Map;
   const pub=v=>{const x=JSON.stringify({f:me,...v});links.forEach(l=>l.pub(T,x))},full=()=>pub({s:seq,p:pres});
@@ -648,7 +654,7 @@ const relayHub=()=>{const me='p'+rid(11),rooms=new Map;let links=[];
    hello:()=>pub({hello:1,s:seq,p:pres}),
    presence:async patch=>{if(!alive)return;const n={...pres};for(const k in patch){if(patch[k]===null)delete n[k];else n[k]=JSON.parse(JSON.stringify(patch[k]))}pres=Object.freeze(n);seq++;if(!tm)tm=setTimeout(()=>{tm=0;full()},40);fire([],[],[meP()])},
    peers:snap,onPeers:f=>{subs.push(f);setTimeout(()=>alive&&f({peers:snap(),joined:snap(),left:[],updated:[]}),0);return()=>{subs=subs.filter(x=>x!=f)}},
-   connected:()=>links.some(l=>l.up),onConnection:()=>()=>{},emit:async()=>{},on:()=>()=>{},
+   connected:()=>links.some(l=>l.up),fresh:()=>links.some(l=>l.fresh),onConnection:()=>()=>{},emit:async()=>{},on:()=>()=>{},
    leave:async()=>{if(!alive)return;pub({bye:1});alive=false;clearInterval(iv);rooms.delete(T);subs=[]}};
   /* heartbeat; a page that was asleep (a locked phone) gives everyone a fresh start instead of dropping them */
   const iv=setInterval(()=>{if(!alive)return;const now=Date.now(),slept=now-tick>6000;tick=now;pub({s:seq});const gone=[];for(const[f,o]of others){if(slept)o.t=now;else if(now-o.t>10000){others.delete(f);gone.push(o.p)}}if(gone.length)fire([],gone,[])},2500);
@@ -660,31 +666,38 @@ const relayHub=()=>{const me='p'+rid(11),rooms=new Map;let links=[];
    Everyone who has this page open shares a lobby (the platform's room). A host opens a named room for one game and
    friends join it and take seats. The host's page is the referee: it runs the computer players, checks every move and
    keeps a numbered list of moves, die results included, in its presence. Every page replays that list, so the board,
-   the animations and the dice look the same everywhere. A page that falls behind reloads from the snapshot sent with it. */
+   the animations and the dice look the same everywhere. A page that falls behind reloads from the snapshot sent with it.
+   If the host goes, the first seated friend still here takes over from their own copy of the game (netHeir). Each takeover raises
+   the term number t; the highest term is the real host, so an old host who comes back steps down and joins as a player. */
 let LOBBY=null;
 const NET={on:false,games:[]};
 const netReset=()=>Object.assign(NET,{on:false,host:false,seat:-1,code:'',room:null,me:'',hostPeer:'',seats:[],started:false,st:null,k:0,n:0,hk:0,tail:[],
- ack:new Map,seen:new Map,inbox:[],busy:false,buf:new Map,ai:0,hs:new Map,rq:0,pend:null,dirty:false,lob:'',gen:(NET.gen||0)+1});netReset();
+ ack:new Map,seen:new Map,inbox:[],busy:false,buf:new Map,ai:0,hs:new Map,rq:0,pend:null,dirty:false,lob:'',term:0,heir:false,lostT:0,lost0:0,sick:false,resync:false,opt:null,gen:(NET.gen||0)+1});netReset();
 const hashS=s=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return h>>>0};
 const netState=g=>{const s=clone(g);for(const p of s.pl){delete p.plan;delete p.cd}return s};
 const stHash=()=>hashS(JSON.stringify(netState(G)));
 const clean=s=>String(s??'').replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g,'').trim().slice(0,12);
 /* on a guest's page it is only your move once every move the host has sent is shown and your last request has an answer */
-const netMine=()=>!NET.on||!NET.started||view==NET.seat&&(NET.host||!NET.pend&&!NET.buf.has(NET.ai+1)&&!NET.busy);
+const netMine=()=>!NET.on||!NET.started||view==NET.seat&&(NET.host||!NET.lostT&&!NET.resync&&!NET.pend&&!NET.buf.has(NET.ai+1)&&!NET.busy);
 const netLog=e=>{if(!NET.on||!NET.host||!NET.started||phase!='play')return;NET.tail.push(JSON.parse(JSON.stringify(e)));NET.n++;NET.dirty=true};
 const applyE=e=>{if(e[0]=='a')return actG(e[1],e[2],true);if(e[0]=='o'){orderDone(e[1].map(v=>clamp(v|0,1,6)));return true}if(e[0]=='h'){const p=G.pl[e[1]];if(p){p.human=!!e[2];uiDirty=true}return true}return false};
 const netHuman=(s,v)=>{const p=G?.pl[s];if(!p||p.human==v)return;p.human=v;delete p.plan;netLog(['h',s,v?1:0]);uiDirty=true};
 /* the host */
-const hostPub=()=>{NET.dirty=false;if(!NET.room)return;const h={c:NET.code,st:NET.started?1:0,se:NET.seats.map(s=>({r:s.r,c:s.c,k:s.k,n:s.n||'',p:s.p||'',i:s.i??-1}))},ack=[...NET.ack].slice(-8);
+const hostPub=()=>{NET.dirty=false;if(!NET.room)return;const h={c:NET.code,t:NET.term,o:NET.opt,st:NET.started?1:0,se:NET.seats.map(s=>({r:s.r,c:s.c,k:s.k,n:s.n||'',p:s.p||'',i:s.i??-1}))},ack=[...NET.ack].slice(-8);
  let g=null;if(NET.started){g={k:NET.k,hk:NET.hk,st:NET.st,a:NET.tail};if(new TextEncoder().encode(JSON.stringify({h,g,ack})).length>3000){NET.st=netState(G);NET.k=NET.n;NET.hk=hashS(JSON.stringify(NET.st));NET.tail=[];g={k:NET.k,hk:NET.hk,st:NET.st,a:[]}}}
  NET.room.presence({h,g,ack}).catch(e=>console.warn('presence',e?.code||e));
- const gm={c:NET.code,n:NET.seats[0]?.n||'',f:NET.seats.filter(s=>s.k=='o'||s.k=='w').length,t:NET.seats.length,s:NET.started?1:0},j=JSON.stringify(gm);if(j!=NET.lob){NET.lob=j;LOBBY?.presence({gm}).catch(()=>{})}};
+ const gm={c:NET.code,n:NET.seats.find(s=>s.k=='h')?.n||'',f:NET.seats.filter(s=>s.k=='o'||s.k=='w').length,t:NET.seats.length,s:NET.started?1:0},j=JSON.stringify(gm);if(j!=NET.lob){NET.lob=j;LOBBY?.presence({gm}).catch(()=>{})}};
 /* give a seat the colour its player asked for, if nobody has it; an open seat swaps */
 const netColour=(s,c)=>{const o=NET.seats.find(x=>x!=s&&x.c==c);if(o){if(o.k!='o')return false;o.c=s.c}s.c=c;return true};
+const termOf=p=>Number(p.presence?.h?.t)||0,hostsIn=ps=>ps.filter(p=>!p.sameTab&&p.presence?.h?.c==NET.code).sort((a,b)=>termOf(b)-termOf(a)||(a.peer<b.peer?-1:1));
+const netPeers=ch=>NET.host?hostPeers(ch):guestPeers(ch);
+/* a seat whose player has gone: the computer keeps it warm, and they get it back if they return */
+const seatGone=s=>{s.wp=s.p;s.p='';if(NET.started){s.k='w';netHuman(s.i,false)}else{s.k='o';s.n=''}NET.dirty=true};
 const hostPeers=ch=>{if(!NET.on||!NET.host)return;const ps=ch.peers;NET.me=ps.find(p=>p.sameTab)?.peer||NET.me;
- for(const p of ch.left){const s=NET.seats.find(s=>s.k=='p'&&s.p==p.peer);if(!s)continue;if(NET.started){s.k='w';netHuman(s.i,false)}else{s.k='o';s.p='';s.n=''}NET.dirty=true}
+ const rival=hostsIn(ps)[0];if(rival&&(termOf(rival)>NET.term||termOf(rival)==NET.term&&rival.peer<NET.me)){netDemote();return guestPeers(ch)}
+ for(const p of ch.left){const s=NET.seats.find(s=>s.k=='p'&&s.p==p.peer);if(s)seatGone(s)}
  for(const p of ps){if(p.sameTab||p.kind!='viewer')continue;const pr=p.presence||{};if(pr.j!=NET.code)continue;let s=NET.seats.find(s=>s.k=='p'&&s.p==p.peer);
-  if(!s){s=NET.seats.find(x=>x.k==(NET.started?'w':'o'));if(s){s.k='p';s.p=p.peer;if(NET.started)netHuman(s.i,true);else s.n=clean(pr.nm)||CN[s.c];s.cl=null;NET.dirty=true}}
+  if(!s){{const free=NET.seats.filter(x=>x.k==(NET.started?'w':'o'));s=free.find(x=>x.wp==p.peer)||free[0]}if(s){s.k='p';s.p=p.peer;if(NET.started)netHuman(s.i,true);else s.n=clean(pr.nm)||CN[s.c];s.cl=null;NET.dirty=true}}
   if(!s)continue;const nm=clean(pr.nm)||CN[s.c];if(!NET.started&&s.n!=nm){s.n=nm;NET.dirty=true}
   if(!NET.started&&okC(pr.cl)&&pr.cl!=s.c&&s.cl!==pr.cl){s.cl=pr.cl;if(netColour(s,pr.cl))NET.dirty=true}
   const rq=pr.rq;if(rq&&typeof rq=='object'&&typeof rq.n=='number'&&rq.n>(NET.seen.get(p.peer)||0)&&rq.a&&typeof rq.a=='object'&&typeof rq.a.a=='string'){NET.seen.set(p.peer,rq.n);if(NET.started)NET.inbox.push({peer:p.peer,n:rq.n,seat:s.i,a:rq.a});else{NET.ack.set(p.peer,rq.n);NET.dirty=true}}}
@@ -700,14 +713,16 @@ const netHost=async()=>{if(!LOBBY||NET.on)return;audio();if(LOBBY.connected&&!LO
  if(!rows.some(s=>s.k=='o'))return netSay('Set at least one more row to Person: that is a seat for a friend.');
  const code=(Math.random().toString(36).slice(2)+'000000').slice(0,6);netSay('Opening your game…');let room;
  try{room=await LOBBY.join('tup-'+code)}catch(e){return netSay('Could not open an online game right now. Try again in a moment.')}
- netReset();Object.assign(NET,{on:true,host:true,code,room,seats:rows,seat:0,dirty:true});netSay('');room.onPeers(hostPeers,()=>netEnd('The connection to online play was lost.'));netMenu()};
+ netReset();Object.assign(NET,{on:true,host:true,code,room,seats:rows,seat:0,dirty:true,term:1,opt:[$('oel').value,$('obd').value]});netSay('');room.onPeers(netPeers,()=>netEnd('The connection to online play was lost.'));netMenu()};
 const netStart=()=>{if(!NET.on||!NET.host||NET.started)return;audio();const l=[];
  for(const s of NET.seats){s.i=l.length;if(s.k=='o'){s.k='w';s.n=CN[s.c]}l.push({name:s.n||CN[s.c],human:s.k=='h'||s.k=='p',c:s.c})}
- ne=+$('oel').value;G=mkG(l,ne,$('obd').value=='1');view=0;NET.seat=0;NET.started=true;NET.st=netState(G);NET.k=NET.n=0;NET.hk=hashS(JSON.stringify(NET.st));NET.tail=[];NET.dirty=true;resetDie();enter()};
+ ne=+$('oel').value;G=mkG(l,ne,$('obd').value=='1');view=NET.seat=NET.seats.find(s=>s.k=='h').i;NET.started=true;NET.st=netState(G);NET.k=NET.n=0;NET.hk=hashS(JSON.stringify(NET.st));NET.tail=[];NET.dirty=true;resetDie();enter()};
 /* a guest */
 const guestPeers=ch=>{if(!NET.on||NET.host)return;const ps=ch.peers;NET.me=ps.find(p=>p.sameTab)?.peer||NET.me;
- if(NET.hostPeer&&ch.left.some(p=>p.peer==NET.hostPeer))return netEnd('The host left, so the online game has ended.');
- const H=ps.find(p=>!p.sameTab&&p.presence?.h?.c==NET.code);if(!H)return;NET.hostPeer=H.peer;const h=H.presence.h,se=(Array.isArray(h.se)?h.se:[]).map(s=>({...s,c:okC(s?.c)?s.c:0}));NET.seats=se;uiDirty=true;
+ const H=hostsIn(ps).find(p=>termOf(p)>=NET.term);if(!H){if(NET.hostPeer&&!NET.lostT){NET.lostT=NET.lost0=Date.now();NET.sick=false;uiDirty=true;netTell('The host has gone. Finding a new host…')}return}
+ if(NET.hostPeer&&H.peer!=NET.hostPeer){NET.gen++;NET.busy=false;NET.pend=null;NET.resync=true;NET.buf.clear();netTell(`${clean(H.presence.h.se?.find?.(s=>s.k=='h')?.n)||'Another player'} is the host now.`)}
+ else if(NET.lostT)netTell('The host is back.');
+ NET.lostT=0;NET.term=termOf(H);NET.hostPeer=H.peer;NET.opt=H.presence.h.o;const h=H.presence.h,se=(Array.isArray(h.se)?h.se:[]).map(s=>({...s,c:okC(s?.c)?s.c:0}));NET.seats=se;uiDirty=true;
  const ack=(Array.isArray(H.presence.ack)?H.presence.ack:[]).find(a=>Array.isArray(a)&&a[0]==NET.me);if(NET.pend&&ack&&ack[1]>=NET.pend.n){NET.pend=null;uiDirty=true}
  const me=se.find(s=>s.k=='p'&&s.p==NET.me);
  if(!me){if(!se.some(s=>s.k=='o'||s.k=='w'))return netEnd('That game is full.');netMenu();return}
@@ -715,20 +730,42 @@ const guestPeers=ch=>{if(!NET.on||NET.host)return;const ps=ch.peers;NET.me=ps.fi
 const loadSt=g=>{G=clone(g.st);fixG(G);NET.ai=g.k;for(const k of[...NET.buf.keys()])if(k<=g.k)NET.buf.delete(k);NET.hs.clear();NET.hs.set(g.k,g.hk);view=NET.seat;
  if(phase!='play'){resetDie();enter()}else{stage();begun()}};
 const guestSync=g=>{if(!g||typeof g!='object'||!g.st||!Array.isArray(g.a)||typeof g.k!='number')return;
- if(!NET.started){NET.started=true;loadSt(g)}
+ if(!NET.started){NET.started=true;NET.resync=false;loadSt(g)}
+ else if(NET.resync){NET.resync=false;uiDirty=true;if(NET.ai!==g.k||NET.hs.get(g.k)!==g.hk||view!=NET.seat)loadSt(g)}
  else if(!NET.busy){if(NET.ai<g.k&&!NET.buf.has(NET.ai+1))loadSt(g);else{const h=NET.hs.get(g.k);if(h!=null&&h!==g.hk){console.warn('resync at',g.k);loadSt(g)}}}
  g.a.forEach((e,j)=>{const i=g.k+1+j;if(i>NET.ai&&Array.isArray(e))NET.buf.set(i,e)})};
 const netDone=i=>{NET.buf.delete(i);NET.ai=i;NET.hs.set(i,stHash());if(NET.hs.size>80)NET.hs.delete(NET.hs.keys().next().value);uiDirty=true};
-const guestPump=()=>{if(!NET.started||phase!='play')return;if(NET.pend&&clock-NET.pend.t>12){NET.pend=null;uiDirty=true}if(NET.busy)return;
+const guestPump=()=>{if(NET.lostT)return netHeir();if(!NET.started||phase!='play')return;if(NET.pend&&clock-NET.pend.t>12){NET.pend=null;uiDirty=true}if(NET.busy)return;
  for(let n=0;n<60;n++){const i=NET.ai+1,e=NET.buf.get(i);if(!e)return;
   const thr=e[0]=='o'||e[0]=='a'&&e[2]?.a=='roll'&&e[1]!=NET.seat;
   if(thr){if(!idle()||rolling())return;const o=e[0]=='o',vals=o?e[1].map(v=>clamp(v|0,1,6)):[clamp(e[2].v|0,1,6)],cols=o?G.ord.map(k=>G.pl[k].c):[G.pl[e[1]]?.c|0],gen=NET.gen;
    NET.busy=true;throwDice(cols,()=>{if(NET.gen!=gen)return;NET.busy=false;if(NET.ai+1!=i)return;applyE(e);netDone(i)},null,null,vals);return}
   applyE(e);netDone(i)}};
+/* tell the player something, in the game or in the menu */
+const netTell=t=>{if(phase=='play'){note=t;if(idle())begun();uiDirty=true}else netSay(t)};
+/* the host is missing: the first seated player still here takes over. If it is our own connection that broke, wait for it instead:
+   otherwise a player with bad internet would come back believing they are the host */
+const netHeir=()=>{const now=Date.now(),R=NET.room;if(!R||now-(NET.chk||0)<250)return;NET.chk=now;if(now-NET.lost0>90000)return netEnd('The connection to online play was lost.');
+ const ok=R.fresh?R.fresh():!R.connected||R.connected();if(!ok){NET.sick=true;NET.lostT=now;return}
+ const here=new Set(R.peers().map(p=>p.peer)),line=NET.seats.filter(s=>s.k=='p'&&here.has(s.p)),i=line.findIndex(s=>s.p==NET.me),wait=now-NET.lostT-(NET.sick?6000:2500);if(wait<0)return;
+ if(!line.length)return netEnd('The host left, so the online game has ended.');if(i>=0&&wait>=i*8000)netPromote()};
+const netPromote=()=>{const me=NET.seats.find(s=>s.k=='p'&&s.p==NET.me),old=NET.seats.find(s=>s.k=='h'),here=new Set(NET.room.peers().map(p=>p.peer));if(!me)return;
+ NET.gen++;NET.busy=false;NET.pend=null;NET.resync=false;NET.lostT=0;
+ /* catch up on every move already received, then this copy of the game is the real one */
+ if(NET.started){for(let e;e=NET.buf.get(NET.ai+1);){applyE(e);NET.buf.delete(++NET.ai)}NET.buf.clear();NET.seat=view=me.i}
+ Object.assign(NET,{host:true,heir:true,term:NET.term+1,tail:[],inbox:[],ack:new Map,seen:new Map,lob:'',dirty:true});
+ for(const p of NET.room.peers()){const n=p.presence?.rq?.n;if(typeof n=='number')NET.seen.set(p.peer,n)}
+ if(NET.started){NET.st=netState(G);NET.k=NET.n=NET.ai;NET.hk=hashS(JSON.stringify(NET.st))}
+ me.k='h';me.p='';if(old){old.p=NET.hostPeer;seatGone(old)}for(const s of NET.seats)if(s.k=='p'&&!here.has(s.p))seatGone(s);
+ NET.hostPeer='';if(Array.isArray(NET.opt)){$('oel').value=NET.opt[0];$('obd').value=NET.opt[1]}
+ NET.room.presence({rq:null,j:null}).catch(()=>{});drive.b=false;netTell('The host has gone, so you are the host now.');hostPub();netMenu()};
+/* someone else took over while we were away: go back to being a player */
+const netDemote=()=>{Object.assign(NET,{host:false,heir:false,gen:NET.gen+1,busy:false,pend:null,inbox:[],tail:[],dirty:false,lob:'',hostPeer:'',resync:true,rq:0,opt:null});NET.hs.clear();NET.buf.clear();
+ const n=NET.seats.find(s=>s.k=='h')?.n;NET.room.presence({h:null,g:null,ack:null,rq:null,j:NET.code,nm:n||'Guest'}).catch(()=>{});LOBBY?.presence({gm:null}).catch(()=>{});netTell('You are back. Someone else is hosting now.')};
 const netJoin=async code=>{if(!LOBBY||NET.on||!/^[a-z0-9]{1,12}$/.test(code))return;audio();netSay('Joining…');let room;
  try{room=await LOBBY.join('tup-'+code)}catch(e){return netSay('Could not join that game.')}
  netReset();Object.assign(NET,{on:true,host:false,code,room});netSay('');const gen=NET.gen;
- room.presence({j:code,nm:clean($('n0').value)||'Guest'}).catch(()=>{});room.onPeers(guestPeers,()=>netEnd('The connection to online play was lost.'));netMenu();
+ room.presence({j:code,nm:clean($('n0').value)||'Guest'}).catch(()=>{});room.onPeers(netPeers,()=>netEnd('The connection to online play was lost.'));netMenu();
  setTimeout(()=>{if(NET.on&&NET.gen==gen&&!NET.hostPeer)netEnd('That game has closed.')},9000)};
 const netLeave=()=>{if(!NET.on)return;const r=NET.room,was=NET.host;netReset();r?.leave().catch(()=>{});if(was)LOBBY?.presence({gm:null}).catch(()=>{});netMenu()};
 const netEnd=t=>{const p=phase=='play';netLeave();if(p)toMenu();netSay(t)};
@@ -737,9 +774,9 @@ const netPump=()=>{if(!NET.on)return;if(NET.host)hostPump();else guestPump()};
 let netNote='';const netSay=t=>{netNote=t;netMenu()};
 const lobbyPeers=()=>{NET.games=LOBBY.peers().filter(p=>!p.sameTab&&p.kind=='viewer'&&p.presence?.gm&&/^[a-z0-9]{1,12}$/.test(p.presence.gm.c)).map(p=>p.presence.gm);netMenu()};
 const el=(t,txt,cl)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(cl)e.className=cl;return e};
-const netMenu=()=>{const box=$('net'),mode=NET.on?NET.host?'host':'guest':'';$('menu').dataset.net=mode;$('bhost').hidden=!LOBBY||NET.on;box.hidden=!LOBBY&&!netNote;
+const netMenu=()=>{const box=$('net'),mode=NET.on?NET.host?'host':'guest':'';$('menu').dataset.net=NET.heir?'guest':mode;$('bhost').hidden=!LOBBY||NET.on;box.hidden=!LOBBY&&!netNote;
  $('rows').querySelectorAll('.sw').forEach(x=>NET.on&&x.remove());
- for(let i=0;i<NR;i++){$('n'+i).disabled=$('k'+i).disabled=$('c'+i).disabled=!!NET.on;const s=NET.host&&NET.seats.find(s=>s.r==i);if(s&&i&&s.k!='a'){$('n'+i).value=s.k=='p'?s.n:'';$('n'+i).placeholder='Waiting for a friend…'}}
+ for(let i=0;i<NR;i++){$('n'+i).disabled=$('k'+i).disabled=$('c'+i).disabled=!!NET.on;const s=NET.host&&!NET.heir&&NET.seats.find(s=>s.r==i);if(s&&i&&s.k!='a'){$('n'+i).value=s.k=='p'?s.n:'';$('n'+i).placeholder='Waiting for a friend…'}}
  $('oel').disabled=$('obd').disabled=!!NET.on;
  const kids=[];if(netNote)kids.push(el('p',netNote,'nn'));
  if(!LOBBY){box.replaceChildren(...kids);return}
@@ -898,7 +935,7 @@ setInterval(()=>{const n=performance.now();if(n-beat<400)return;let t=Math.min((
 
 /* ===== start ===== */
 const hot=self.claude?.hot;hot?.snapshot?.(()=>phase=='play'&&G&&!NET.on?{g:G,view}:{});
-const boot=d=>{$('bres').hidden=!store();demo();netMenu();(async()=>{let r=null;if(self.claude){try{r=await self.claude.use?.('room')}catch(e){}}else try{r=relayHub()}catch(e){}LOBBY=r||null;if(LOBBY){LOBBY.onPeers(lobbyPeers,()=>{LOBBY=null;netMenu()})}netMenu()})();if(d&&d.g){G=d.g;view=d.view|0;resetDie();enter()}document.fonts?.ready.then(()=>{mkLabels();uiDirty=true});if(window.TESTHOOK)window.TESTHOOK({frame,update,act,orderDone,get G(){return G},get SH(){return SH},get Q(){return Q},get view(){return view},get msg(){return msg},get dice(){return dice},acts,mine,idle,reach,nb,open,goalNode,aiPlan,start,begin,click,pick,humanRoll,usePerk,get sel(){return sel},set sel(v){sel=v},get cover(){return cover},paths,rolling,canCage,moveCap,NET,netHost,netJoin,netStart,netLeave,stHash,look,get AMB(){return AMB},get AC(){return AC},audio,get LOBBY(){return LOBBY},panels:()=>{drawPanels();return PANELS.map(p=>p.c.canvas.toDataURL())},PANELS,cageAt,cageTargets,birdCall,TRAY,get hands(){return hands},camToggle});requestAnimationFrame(flat)};
+const boot=d=>{$('bres').hidden=!store();demo();netMenu();(async()=>{let r=null;if(self.claude){try{r=await self.claude.use?.('room')}catch(e){}}else try{r=relayHub()}catch(e){}LOBBY=r||null;if(LOBBY){LOBBY.onPeers(lobbyPeers,()=>{LOBBY=null;netMenu()})}netMenu()})();if(d&&d.g){G=d.g;view=d.view|0;resetDie();enter()}document.fonts?.ready.then(()=>{mkLabels();uiDirty=true});if(window.TESTHOOK)window.TESTHOOK({frame,update,act,orderDone,get G(){return G},get SH(){return SH},get Q(){return Q},get view(){return view},get msg(){return msg},get dice(){return dice},acts,mine,idle,reach,nb,open,goalNode,aiPlan,start,begin,click,pick,humanRoll,usePerk,get sel(){return sel},set sel(v){sel=v},get cover(){return cover},paths,rolling,canCage,moveCap,NET,netHost,netJoin,netStart,netLeave,stHash,look,get AMB(){return AMB},get AC(){return AC},audio,get LOBBY(){return LOBBY},get note(){return note},netState,panels:()=>{drawPanels();return PANELS.map(p=>p.c.canvas.toDataURL())},PANELS,cageAt,cageTargets,birdCall,TRAY,get hands(){return hands},camToggle});requestAnimationFrame(flat)};
 hot?.ready?hot.ready(boot):boot(hot?.data??{});
 }
 </script></body></html>
