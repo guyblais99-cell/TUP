@@ -82,7 +82,7 @@ details{margin-top:12px;max-width:56ch}summary{cursor:pointer;font-weight:700;pa
   <h3>Game setup</h3><ul><li>The board tiles are arranged randomly, with the ELEMENT tiles split up.</li><li>Each player receives up to 4 ELEMENT tokens (Wind, Fire, Earth, Water), mixed up and face down.</li><li>Each player receives one Secret Perk card.</li><li>Players begin on the Start corner.</li></ul>
   <h3>Starting the game</h3><ol><li>The player with the highest roll of the dice starts first.</li><li>Look at your first ELEMENT token to see your goal. Only you can see it.</li><li>Roll the dice to find your maximum number of moves.</li><li>Rotate any tile 90 degrees in either direction before moving. A ring marks the tile that was rotated.</li><li>Plan ahead, make your path and move towards your ELEMENT goal.</li><li>When you reach your goal, its token flips up and you take a new Secret Perk card.</li><li>Turns are taken in a clockwise direction.</li></ol>
   <h3>Rules</h3><ul><li>You may decide not to move on your turn, but you must still rotate a tile.</li><li>You may not immediately reverse the last player’s rotation of a tile, unless you have the correct perk card.</li><li>You may exit the board and re-enter at the opposite end if both paths are open. The border does not count as a move.</li><li>Reaching your ELEMENT goal ends your turn, unless you have the correct perk card.</li><li>After your last ELEMENT token is flipped you get 2 perk cards instead of 1.</li><li>Use as many perk cards as you want during your turn.</li></ul>
-  <h3>Cage</h3><ul><li><b>Rolling a 1:</b> use the cage or move 1 spot.</li><li><b>Rolling a 6:</b> use the cage and move 3 spots, or move all 6 spots.</li><li>You may cage any player on the board, or several players if they are on the same tile.</li><li>If you are caged, rolling a 1 on your turn grants you freedom and you roll again. Otherwise the cage is removed and you skip your turn.</li><li>If both cages are in use, the cage cannot be used.</li><li>If two or more players are in a cage, it stays in use until the last caged player’s turn.</li></ul>
+  <h3>Cage</h3><ul><li><b>Rolling a 1:</b> use the cage or move 1 spot.</li><li><b>Rolling a 6:</b> use the cage and move 3 spots, or move all 6 spots.</li><li>You may cage any player on the board, or several players if they are on the same spot.</li><li>If you are caged, rolling a 1 on your turn grants you freedom and you roll again. Otherwise the cage is removed and you skip your turn.</li><li>If both cages are in use, the cage cannot be used.</li><li>If two or more players are in a cage, it stays in use until the last caged player’s turn.</li></ul>
   <h3>Secret Perks</h3><ul id="perklist"></ul>
   <h3>How to win</h3><p>The first player to flip all their ELEMENT tokens and reach the Finish wins!</p>
   <h3>In this app</h3><ul><li>Before you end your turn you can step back along your path to get moves back.</li><li>Double Move, Go Through Wall, Move Along Border and Rotate Extra Tile return to your hand if you played them but never needed them.</li><li>Players still waiting on the Start corner cannot be caged.</li></ul></details>
@@ -225,9 +225,9 @@ const moveTot=G=>G.base*(G.arm.double?2:1),trailOf=(G,id)=>G.trail&&G.trail.leng
 const moveCap=G=>Math.max(0,G.base*(G.arm.double?2:1)-G.used),flags=(G,id)=>{const p=G.pl[id];return{wall:!!G.arm.wall&&!G.wallUsed,border:!!G.arm.border,fin:p.got>=p.goals.length}};
 const freeSlot=G=>G.cages.findIndex(c=>!c.length);
 const cageTargets=(G,id)=>[...new Set(G.pl.filter(q=>q.id!=id&&q.node<64&&q.cage<0).map(q=>q.node))];
-/* the cage takes every rival on the chosen player's tile, not only on the same spot */
-const onTile=(G,id,n)=>G.pl.filter(q=>q.id!=id&&q.node<64&&q.cage<0&&tileOf(q.node)==tileOf(n));
-const cageAt=(G,id,n)=>{const s=freeSlot(G);if(s<0||!(n>=0&&n<64))return null;const ids=onTile(G,id,n).map(q=>q.id);if(!ids.length)return null;G.cages[s]=ids;for(const i of ids)G.pl[i].cage=s;return{k:'cage',id,ids,slot:s,n}};
+/* the cage takes every rival on the chosen spot; others elsewhere on the same tile stay free */
+const onSpot=(G,id,n)=>G.pl.filter(q=>q.id!=id&&q.node<64&&q.cage<0&&q.node==n);
+const cageAt=(G,id,n)=>{const s=freeSlot(G);if(s<0||!(n>=0&&n<64))return null;const ids=onSpot(G,id,n).map(q=>q.id);if(!ids.length)return null;G.cages[s]=ids;for(const i of ids)G.pl[i].cage=s;return{k:'cage',id,ids,slot:s,n}};
 const freeP=(G,id)=>{const p=G.pl[id],s=p.cage;if(s>=0){G.cages[s]=G.cages[s].filter(i=>i!=id);p.cage=-1}return s};
 const take=(G,p,t)=>{p.perks.splice(p.perks.indexOf(t),1);G.disc.push(t)};
 const rotNode=(n,t,d)=>n<64&&tileOf(n)==t?nodeOf(t,(cornerOf(n)+d+4)%4):n;
@@ -286,7 +286,7 @@ const bestRot=(G,id,mv,o,c180,cRev,second)=>{let best=null;for(let t=0;t<16;t++)
   const H=tryRot(G,t,d),j=judge(H,id,mv,o),sc=j.sc+(d==2&&!G.arm.r180?.4:0)+(ban?.4:0);if(!best||sc<best.sc)best={sc,rots:[{t,d}],m:j.m,u180:d==2,uRev:ban,H}}}
  if(second&&best&&best.sc>0){const H0=best.H;const s=bestRot({...H0,rots:[{t:best.rots[0].t}],arm:{...H0.arm,r180:best.u180||H0.arm.r180,rev:best.uRev||H0.arm.rev}},id,mv,o,c180&&!best.u180,false,false);if(s&&s.sc<best.sc-1)return{...s,rots:[...best.rots,...s.rots],u180:best.u180||s.u180,uRev:best.uRev,x2:1}}return best};
 const aiPlan=(G,id)=>{const p=G.pl[id],has=t=>p.perks.includes(t),st=[];
- const tg=cageTargets(G,id);if(has(P_CAGE)&&freeSlot(G)>=0&&tg.length){const me=p.got,lead=tg.map(n=>[n,Math.max(...onTile(G,id,n).map(q=>q.got))]).sort((a,b)=>b[1]-a[1])[0];if(lead[1]>me||lead[1]>=G.ne-1||Math.random()<.25)st.push({a:'perk',t:P_CAGE,n:lead[0]})}
+ const tg=cageTargets(G,id);if(has(P_CAGE)&&freeSlot(G)>=0&&tg.length){const me=p.got,lead=tg.map(n=>[n,Math.max(...onSpot(G,id,n).map(q=>q.got))]).sort((a,b)=>b[1]-a[1])[0];if(lead[1]>me||lead[1]>=G.ne-1||Math.random()<.25)st.push({a:'perk',t:P_CAGE,n:lead[0]})}
  const base=G.base,opts=[[{},0,null]];if(has(P_DOUBLE)&&!G.arm.double)opts.push([{},1,P_DOUBLE]);if(has(P_WALL)&&!G.arm.wall)opts.push([{wall:1},0,P_WALL]);if(has(P_BORDER)&&!G.arm.border)opts.push([{border:1},0,P_BORDER]);
  let pick=null;for(const[o,dbl,perk]of opts){const mv=Math.max(0,base*((G.arm.double||dbl)?2:1)-G.used),f={wall:o.wall||G.arm.wall,border:o.border||G.arm.border},b=bestRot(G,id,mv,f,has(P_180)||G.arm.r180,has(P_REV),has(P_XTILE)&&G.maxRot<2);if(!b)continue;const sc=b.sc+(perk!=null&&b.sc>0?1.6:0);if(!pick||sc<pick.sc)pick={...b,sc,perk}}
  if(!pick)return[...st,{a:'end'}];
@@ -294,7 +294,7 @@ const aiPlan=(G,id)=>{const p=G.pl[id],has=t=>p.perks.includes(t),st=[];
  for(const r of pick.rots)st.push({a:'rot',t:r.t,d:r.d});
  if(has(P_LOCK)&&pick.sc>0&&Math.random()<.5){const gt=tileOf(goalNode(pick.H,pick.H.pl[id]));if(gt>=0&&gt<16&&!G.locks.some(l=>l.t==gt))st.push({a:'perk',t:P_LOCK,n:gt})}
  if(pick.m>=0)st.push({a:'move',n:pick.m});st.push(pick.sc>0&&has(P_EXTRA)?{a:'perk',t:P_EXTRA}:{a:'end'});return st};
-const aiCage=(G,id)=>{const p=G.pl[id],tg=cageTargets(G,id);if(!tg.length)return null;const lead=tg.map(n=>[n,Math.max(...onTile(G,id,n).map(q=>q.got))]).sort((a,b)=>b[1]-a[1])[0],c={a:'cage',n:lead[0]};
+const aiCage=(G,id)=>{const p=G.pl[id],tg=cageTargets(G,id);if(!tg.length)return null;const lead=tg.map(n=>[n,Math.max(...onSpot(G,id,n).map(q=>q.got))]).sort((a,b)=>b[1]-a[1])[0],c={a:'cage',n:lead[0]};
  const f={wall:G.arm.wall,border:G.arm.border},k=G.arm.double?2:1,a=bestRot(G,id,(G.roll==1?0:3)*k,f,false,false,false),b=bestRot(G,id,G.roll*k,f,false,false,false);
  if(G.roll==1)return b&&b.sc==0?null:c;if(a&&a.sc==0)return c;if(b&&b.sc==0)return null;return lead[1]>=p.got&&(!a||!b||a.sc-b.sc<3)?c:null};
 
@@ -361,7 +361,7 @@ const who=(id,you,them)=>id==view&&G.pl[id].human&&cover<0&&phase=='play'?'You '
 const store=()=>{try{return JSON.parse(localStorage.tupSave||'null')}catch(e){return null}},save=()=>{if(phase!='play'||NET.on)return;try{if(G.win>=0)localStorage.removeItem('tupSave');else localStorage.tupSave=JSON.stringify({g:G})}catch(e){}};
 const play=a=>{audio();if(mine()&&act(view,a)){sel=a.a=='rot'?-1:sel;mode=null;uiDirty=true;return true}snd.no();return false};
 /* what the player is asked to do next */
-const prompt=()=>{const p=cp(),cap=moveCap(G),vr=!!xr;if(mode=='cage'||mode=='rcage')return'Tap a player on the board to cage them. Rivals on the same tile are caged too.';if(mode=='lock')return'Tap the tile you want to lock.';
+const prompt=()=>{const p=cp(),cap=moveCap(G),vr=!!xr;if(mode=='cage'||mode=='rcage')return'Tap a player on the board to cage them. Rivals on the same spot are caged too.';if(mode=='lock')return'Tap the tile you want to lock.';
  switch(G.phase){case'roll':return p.cage>=0?'You are caged. Roll a 1 to break out.':vr?'Grab the die and throw it, or press Roll.':'Roll the die: flick it, tap it, or press Roll.';
  case'escape':return`You rolled a ${G.roll}. Play Escape, or sit this turn out.`;
  case'extra':return'Your Extra Turn card lets you go again now, or you can end your turn.';
@@ -576,7 +576,7 @@ const paths=()=>{if(!mine()||G.phase!='turn'||!G.rots.length||!canStep(G,view)||
 let hov={};const hover=h=>{hov=h||{}};
 const click=h=>{audio();if(!h||!mine())return;
  if(h.die||h.tray&&G.phase=='roll'){if(G.phase=='roll')humanRoll();return}
- if(mode=='cage'||mode=='rcage'){const n=h.tile>=0?cageTargets(G,view).find(n=>tileOf(n)==h.tile):null;if(n!=null){mode=='rcage'?play({a:'cage',n}):play({a:'perk',t:P_CAGE,n})}else{snd.no();say('Pick a tile with a rival on it.')}return}
+ if(mode=='cage'||mode=='rcage'){const near=h.tile>=0?cageTargets(G,view).filter(n=>tileOf(n)==h.tile):[],n=near.includes(h.n)?h.n:near.length==1?near[0]:null;if(n!=null){mode=='rcage'?play({a:'cage',n}):play({a:'perk',t:P_CAGE,n})}else{snd.no();say('Pick a spot with a rival on it.')}return}
  if(mode=='lock'){if(h.tile>=0&&!G.locks.some(l=>l.t==h.tile))play({a:'perk',t:P_LOCK,n:h.tile});else snd.no();return}
  if(G.phase!='turn')return;if(h.handle!=null&&sel>=0){play({a:'rot',t:sel,d:h.handle});return}
  const P=paths();if(P&&h.n!=null&&P.ends.has(h.n)){play({a:'move',n:h.n});return}
