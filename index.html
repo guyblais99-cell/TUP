@@ -143,7 +143,7 @@ if(vK==1||vK==5){vec3 h=normalize(SUN+v);c+=vec3(1.,.96,.88)*pow(max(dot(n,h),0.
 vec3 fd=vP-uE;float dd=length(fd);c=mix(c,sky(fd/dd),clamp(1.-exp(-max(dd-9.,0.)*.0165),0.,.9));
 o=vec4(fin(c),1);}`);
 const PS=prog(`layout(location=0)in vec3 aP;uniform mat4 uM,uS;void main(){gl_Position=uS*uM*vec4(aP,1);}`,`void main(){}`);
-const PT=prog(`layout(location=0)in vec3 aP;layout(location=1)in vec2 aU;uniform mat4 uM,uV,uP;out vec2 vU;void main(){vU=aU;gl_Position=uP*uV*uM*vec4(aP,1);}`,`in vec2 vU;uniform sampler2D uX;uniform vec4 uC;out vec4 o;void main(){vec4 t=texture(uX,vU);if(t.a<.01)discard;o=vec4(t.rgb*uC.rgb,t.a)*uC.a;}`);
+const PT=prog(`layout(location=0)in vec3 aP;layout(location=1)in vec2 aU;uniform mat4 uM,uV,uP;out vec2 vU;void main(){vU=aU;gl_Position=uP*uV*uM*vec4(aP,1);}`,`in vec2 vU;uniform sampler2D uX;uniform vec4 uC;out vec4 o;void main(){vec4 t=texture(uX,vU,-.5);if(t.a<.01)discard;o=vec4(t.rgb*uC.rgb,t.a)*uC.a;}`);
 const PK=prog(`out vec2 q;void main(){q=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);gl_Position=vec4(q,.99999,1);}`,`in vec2 q;uniform mat4 uV,uP;out vec4 o;`+SKYF+FIN+`float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+1.),f.x),f.y);}
 void main(){vec3 d=normalize(transpose(mat3(uV))*vec3((q.x+uP[2][0])/uP[0][0],(q.y+uP[2][1])/uP[1][1],-1.));vec3 c=sky(d);if(d.y>0.){vec2 u=d.xz/(d.y+.12)*1.2+vec2(3.,7.);float k=vn(u)*.55+vn(u*2.3)*.3+vn(u*5.1)*.15;k=smoothstep(.52,.82,k)*smoothstep(.0,.22,d.y);float s=max(dot(d,SD),0.);c=mix(c,mix(vec3(1.,.86,.74),vec3(1.,.72,.5),pow(s,3.))*(1.05+.3*pow(s,4.)),k*.85);}o=vec4(fin(c),1);}`);
 
@@ -170,6 +170,8 @@ class Mesh{constructor(){this.f=[];this.c=[];this.m=ID}
 const mesh=f=>{const m=new Mesh;f(m);return m.done()};
 const quadT=(()=>{const a=gl.createVertexArray();gl.bindVertexArray(a);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-.5,-.5,0,0,0,.5,-.5,0,1,0,.5,.5,0,1,1,-.5,-.5,0,0,0,.5,.5,0,1,1,-.5,.5,0,0,1]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,20,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,2,gl.FLOAT,false,20,12);return{a,n:6}})();
 const tex=(c,t)=>{t=t||gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);const e=gl.getExtension('EXT_texture_filter_anisotropic');if(e)gl.texParameterf(gl.TEXTURE_2D,e.TEXTURE_MAX_ANISOTROPY_EXT,8);return t};
+/* pictures with writing on them are drawn at TXS times their layout size, so the text stays sharp in the headset */
+const TXS=2,canvasX=(w,h)=>{const c=canvas(w*TXS,h*TXS);c.scale(TXS,TXS);return c};
 const canvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c.getContext('2d')},rr=(c,x,y,w,h,r)=>{c.beginPath();c.roundRect(x,y,w,h,r);c.fill()};
 const FD=p=>`700 ${p}px Fredoka,"Trebuchet MS",sans-serif`,FB=p=>`700 ${p}px "Nunito Sans","Trebuchet MS",sans-serif`;
 
@@ -192,10 +194,11 @@ const laneTile=k=>k>=1&&k<=8?[k-1,0]:k>=10&&k<=17?[(k-10)*8+7,1]:k>=19&&k<=26?[5
 const tileLane=(n,d)=>{const x=n&7,y=n>>3;return d==0?1+x:d==1?10+y:d==2?19+7-x:28+7-y};
 const nb=(G,n,o)=>{const r=[];if(n<64){const x=n&7,y=n>>3;for(let d=0;d<4;d++){const X=x+DX[d],Y=y+DY[d],op=open(G,n,d);
    if(X>=0&&Y>=0&&X<8&&Y<8){const m=Y*8+X;if(op&&open(G,m,(d+2)%4))r.push([m,0]);else if(o.wall)r.push([m,1])}
-   else if(op){const m=d==0?56+x:d==2?x:d==1?y*8:y*8+7;if(open(G,m,(d+2)%4))r.push([m,0]);if(o.border)r.push([64+tileLane(n,d),0]);if(o.fin&&n==0)r.push([FINISH,0])}}}
+   else{const m=d==0?56+x:d==2?x:d==1?y*8:y*8+7;if(op&&open(G,m,(d+2)%4))r.push([m,0]);else if(o.wall)r.push([m,1]);if(op&&o.border)r.push([64+tileLane(n,d),0]);if(op&&o.fin&&n==0)r.push([FINISH,0])}}}
  else{const k=n-64;if(n==START&&(open(G,63,1)||open(G,63,2)))r.push([63,0]);if(o.border){r.push([64+(k+1)%36,0],[64+(k+35)%36,0]);const l=laneTile(k);if(l&&open(G,l[0],l[1]))r.push([l[0],0])}}
  return r};
-/* every spot reachable within some moves; one wall may be crossed with the perk (layer 1 = wall used) */
+/* every spot reachable within some moves; one wall may be crossed with the perk (layer 1 = wall used).
+   "One wall" means one blocked step: walls back to back on two tiles, or at both ends of a jump across the board, count once */
 /* a border run only starts from the board: from the Start corner you must step onto the board before walking the edge (b = been on the board) */
 /* tr: this turn's trail (the turn's first spot first). The cost of a spot is the moves used on arriving there: one more than before,
    or, for a spot already on the trail, its place on the trail, because walking back to it gives back every move after it. */
@@ -511,7 +514,7 @@ const ringT=(()=>{const c=canvas(128,128);c.strokeStyle='#fff';c.lineWidth=12;c.
 const boxT=(()=>{const c=canvas(128,128);c.strokeStyle='#fff';c.lineWidth=9;c.beginPath();c.roundRect(7,7,114,114,18);c.stroke();c.fillStyle='#ffffff22';rr(c,10,10,108,108,16);return tex(c.canvas)})();
 const arrowT=k=>{const c=canvas(128,128);c.fillStyle='#ff5b3a';c.beginPath();c.arc(64,64,58,0,TAU);c.fill();c.lineWidth=7;c.strokeStyle='#fff';c.stroke();c.translate(64,64);if(k==2){c.fillStyle='#fff';c.font=FD(40);c.textAlign='center';c.textBaseline='middle';c.fillText('180°',0,3)}else{if(k<0)c.scale(-1,1);c.lineWidth=11;c.lineCap='round';c.beginPath();c.arc(0,0,30,-Math.PI*.85,Math.PI*.45);c.stroke();const a=Math.PI*.45,x=Math.cos(a)*30,y=Math.sin(a)*30,tx=-Math.sin(a),ty=Math.cos(a);c.fillStyle='#fff';c.beginPath();c.moveTo(x+tx*18,y+ty*18);c.lineTo(x-ty*17-tx*4,y+tx*17-ty*4);c.lineTo(x+ty*17-tx*4,y-tx*17-ty*4);c.fill()}return tex(c.canvas)};
 const ARW={'1':arrowT(1),'-1':arrowT(-1),'2':arrowT(2)};
-const label=(t,col)=>{const c=canvas(256,64);c.fillStyle=col;c.font=FD(44);c.textAlign='center';c.textBaseline='middle';c.fillText(t,128,34);return tex(c.canvas)};
+const label=(t,col)=>{const c=canvasX(256,64);c.fillStyle=col;c.font=FD(44);c.textAlign='center';c.textBaseline='middle';c.fillText(t,128,34);return tex(c.canvas)};
 let LBL={};const mkLabels=()=>{LBL={s:label('START','#ffd9cf'),f:label('FINISH','#ffe7a8')}};mkLabels();
 
 /* ===== the die: a real tumbling cube in the tray ===== */
@@ -812,7 +815,7 @@ $('bhost').onclick=()=>{audio();hostAsk=!hostAsk;netSay('');if(hostAsk)$('net').
 
 /* ===== panels in the headset ===== */
 /* each panel floats at m (metres, from the seat); point at one and hold the grip, or the trigger on an empty part, to carry it. r holds its buttons */
-const panel=(k,def,w,W,H)=>({k,def,m:def,w,h:w*H/W,W,H,c:canvas(W,H),t:null,r:[],on:true,lit:-1});
+const panel=(k,def,w,W,H)=>({k,def,m:def,w,h:w*H/W,W,H,c:canvasX(W,H),t:null,r:[],on:true,lit:-1});
 const PD=panel('desk',M(T(-.6,-.14,-.68),RY(.72),RX(-.14)),.48,640,560),PH=panel('hand',M(T(-.6,.3,-.68),RY(.72),RX(.14)),.6,960,640),PS_=panel('score',M(T(.6,-.12,-.68),RY(-.72),RX(-.14)),.48,640,560),PB=panel('say',T(0,.26,-1.3),.8,1024,150),PANELS=[PD,PH,PS_,PB];
 let drag=null;const movedP=()=>PANELS.some(p=>p.m!=p.def);
 try{const o=JSON.parse(localStorage.tupPanels||'{}');for(const p of PANELS){const a=o[p.k];if(Array.isArray(a)&&a.length==16&&a.every(Number.isFinite))p.m=a}}catch(e){}
@@ -837,13 +840,18 @@ const drawHand=()=>{const p=PH,c=p.c,me=SH.pl[view],cards=me&&me.human&&cover<0?
 const drawScore=()=>{const p0=PS_,c=p0.c,P=SH.pl,h=Math.min(110,500/P.length);p0.used=h*P.length+40;c.clearRect(0,0,640,560);c.fillStyle='#10232bee';rr(c,0,0,640,p0.used,40);grip(c,p0,'#ffffff66');c.textBaseline='middle';P.forEach((p,i)=>{const y=20+h*i,on=i==SH.turn&&SH.phase!='order';if(on){c.fillStyle='#fbf5e8';rr(c,12,y+3,616,h-6,22)}c.fillStyle=css(COL[p.c]);c.beginPath();c.arc(52,y+h/2,22,0,TAU);c.fill();c.lineWidth=4;c.strokeStyle='#ffffff99';c.stroke();c.fillStyle=on?'#10232b':'#fff';c.textAlign='left';const nm=nameOf(p);const st=stateOf(p),a=y+h*.32,b=y+h*.7;fit(c,FB,nm,Math.min(34,h*.38),st?400:510);c.fillText(nm,90,a);if(st){c.textAlign='right';c.font=FB(26);c.fillStyle=on?'#a82a10':'#ff8a6b';c.fillText(st,614,a);c.textAlign='left'}
   for(let k=0;k<p.goals.length;k++){c.fillStyle=k<p.got?css(EL[p.goals[k]].c):on?'#d4c7a6':'#3f5862';c.beginPath();c.arc(102+k*32,b,12,0,TAU);c.fill()}c.font=FB(25);c.fillStyle=on?'#10232b':'#fff';c.fillText(`${p.got}/${p.goals.length} elements`,102+p.goals.length*32,b+1);c.fillStyle='#ffc53d';rr(c,488,b-17,126,34,8);c.fillStyle='#10232b';c.textAlign='center';c.fillText(perksOf(p),551,b+1);c.textAlign='left'});p0.t=tex(c.canvas,p0.t)};
 const drawBan=()=>{const c=PB.c;PB.on=!!msg;c.clearRect(0,0,1024,150);if(msg){const L=msg.split('\n').slice(-2);c.fillStyle='#10232bee';rr(c,0,0,1024,150,44);c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';L.forEach((l,i)=>{fit(c,FB,l,L.length>1?44:50,960);c.fillText(l,512,76+(i-(L.length-1)/2)*56)})}PB.t=tex(c.canvas,PB.t)};
+const DRAWP={desk:drawDesk,hand:drawHand,score:drawScore,say:drawBan};
 const drawPanels=()=>{drawDesk();drawHand();drawScore();drawBan()};
 
 /* ===== VR ===== */
 let vrOK=false,xr=null,refSpace,home=null,hands=[],xb={},grab=null;const tweak={a:0,d:0,y:0},EYEY=1.2,SEATR=.63;
 if(navigator.xr)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{vrOK=ok;$('bvr').disabled=!ok;$('bvr2').hidden=!ok||phase!='play';$('vrnote').textContent=ok?'Headset ready. Sit facing forward, then press Enter VR.':'No headset found. To play in VR, open this same page in your headset’s browser.'}).catch(()=>$('vrnote').textContent='VR is blocked here. Open this page in your headset’s browser to play in VR.');else $('vrnote').textContent='This browser has no VR, so you play on this screen.';
 const rig=()=>{const a=tweak.a,r=SEATR-tweak.d;const R=M(T(Math.sin(a)*r/KM,(EYEY+tweak.y)/KM,Math.cos(a)*r/KM),RY(a));return{m:mm(R,S(1/KM)),inv:mm(S(KM),rinv(R))}};
-const goVR=async()=>{try{audio();const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});xr=s;setTray(true);$('bvr2').hidden=true;try{await gl.makeXRCompatible?.()}catch(_){}s.updateRenderState({baseLayer:new XRWebGLLayer(s,gl,LITE?{framebufferScaleFactor:.95}:{}),depthNear:.03,depthFar:200});try{if(LITE)s.renderState.baseLayer.fixedFoveation=1}catch(_){}refSpace=await s.requestReferenceSpace('local');home=null;uiDirty=true;
+/* sharpness: draw at up to 1.2 times the headset's suggested size (never above its real screen). Foveation blurs the edges of the
+   view, where the cards float, so it starts off and is only turned up, a step at a time, if a standalone headset cannot keep up */
+const vrScale=s=>{let n=1.2;try{n=XRWebGLLayer.getNativeFramebufferScaleFactor(s)||n}catch(_){}return clamp(n,1,1.2)};
+let fov=0,slow=0;const keepUp=(s,ms)=>{if(!LITE||fov>=1||!(ms>0&&ms<200))return;slow=mix(slow,ms>1400/(s.frameRate||72)?1:0,.01);if(slow>.35){slow=0;fov=Math.min(1,fov+.34);try{s.renderState.baseLayer.fixedFoveation=fov}catch(_){}}};
+const goVR=async()=>{try{audio();const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});xr=s;setTray(true);$('bvr2').hidden=true;try{await gl.makeXRCompatible?.()}catch(_){}s.updateRenderState({baseLayer:new XRWebGLLayer(s,gl,{framebufferScaleFactor:vrScale(s)}),depthNear:.03,depthFar:200});fov=0;slow=0;try{s.renderState.baseLayer.fixedFoveation=0}catch(_){}refSpace=await s.requestReferenceSpace('local');home=null;uiDirty=true;
   s.addEventListener('end',()=>{xr=null;hands=[];grab=null;drag=null;for(const D of dice)D.held=false;setTray(false);$('bvr2').hidden=!vrOK;uiDirty=true;requestAnimationFrame(flat)});
   const down=(e,sq)=>{const h=hands.find(q=>q.src==e.inputSource);if(!h)return;audio();if(h.pan){if(!sq&&h.btn>=0){h.pan.r[h.btn]?.[4]();uiDirty=true}else if(!drag){drag={src:e.inputSource,p:h.pan,o:mm(rinv(h.m),h.pan.m)};snd.pick();uiDirty=true}return}if(canRoll()&&(h.hit?.die||h.near)){grab={src:e.inputSource,dist:h.near?0:h.hit.t,hist:[]};throwDice([G.pl[view].c],v=>{if(G&&G.turn==view)act(view,{a:'roll',v:v[0]})});dice[0].held=true;snd.pick();return}if(!sq)click(h.hit)};
   const up=e=>{if(drag&&drag.src==e.inputSource){drag=null;savePanels();return}if(!grab||grab.src!=e.inputSource)return;const D=dice[0],H=grab.hist;grab=null;if(!D)return;D.held=false;const a=H[0],b=H[H.length-1];let v=a&&b&&b.t>a.t?mul(sub(b.p,a.p),1/(b.t-a.t)):[0,0,0];const sp=Math.hypot(...v);if(sp>3.2)v=mul(v,3.2/sp);if(sp<.4)v=add(v,[rnd(-.4,.4),.2,rnd(-.4,.4)]);D.v=v;D.w=add([rnd(-20,20),rnd(-20,20),rnd(-20,20)],mul(cross([0,1,0],v),30));D.p=inTray(D.p);D.age=0;D.still=0;snd.shake()};
@@ -865,10 +873,10 @@ const perkIcon=(c,t)=>{c.lineWidth=13;c.lineCap=c.lineJoin='round';c.strokeStyle
  case P_EXTRA:txt('+1',74);break;
  case P_XTILE:c.strokeRect(-46,-46,56,56);c.fillRect(-8,-8,56,56);break;
  case P_LOCK:c.beginPath();c.roundRect(-36,-8,72,52,10);c.fill();c.beginPath();c.arc(0,-10,24,Math.PI,TAU);c.stroke();break}};
-const cardFace=(t,p)=>{const c=canvas(400,560),k=css(PERK[t][2]);c.fillStyle='#fffaf0';rr(c,0,0,400,560,34);c.fillStyle=k;rr(c,16,16,368,232,24);c.save();c.translate(200,132);c.scale(1.35,1.35);perkIcon(c,t);c.restore();
+const cardFace=(t,p)=>{const c=canvasX(400,560),k=css(PERK[t][2]);c.fillStyle='#fffaf0';rr(c,0,0,400,560,34);c.fillStyle=k;rr(c,16,16,368,232,24);c.save();c.translate(200,132);c.scale(1.35,1.35);perkIcon(c,t);c.restore();
  c.fillStyle='#10232b';c.textAlign='center';c.textBaseline='middle';fit(c,FD,PERK[t][0],46,350);c.fillText(PERK[t][0],200,292);c.font=FB(27);c.fillStyle='#4a4436';wrap(c,PERK[t][1],200,338,344,34,4);
  c.fillStyle='#10232b';rr(c,16,480,368,64,20);const n=nameOf(p);fit(c,FB,n,30,270);const w=c.measureText(n).width,x=200-(w+44)/2;c.fillStyle=css(COL[p.c]);c.beginPath();c.arc(x+15,512,15,0,TAU);c.fill();c.lineWidth=3;c.strokeStyle='#ffffffb0';c.stroke();c.fillStyle='#fff';c.textAlign='left';c.fillText(n,x+44,514);return c.canvas};
-let backT=null;const cardBack=()=>{if(backT)return backT;const c=canvas(400,560);c.fillStyle='#fffaf0';rr(c,0,0,400,560,34);c.fillStyle='#10232b';rr(c,16,16,368,528,24);[1,2,3,4].forEach((e,i)=>c.drawImage(ICONS[e].c,70+i%2*140,150+(i>>1)*140,120,120));return backT=tex(c.canvas)};
+let backT=null;const cardBack=()=>{if(backT)return backT;const c=canvasX(400,560);c.fillStyle='#fffaf0';rr(c,0,0,400,560,34);c.fillStyle='#10232b';rr(c,16,16,368,528,24);[1,2,3,4].forEach((e,i)=>c.drawImage(ICONS[e].c,70+i%2*140,150+(i>>1)*140,120,120));return backT=tex(c.canvas)};
 const showCard=e=>{const p=SH.pl[e.id];shown.push({t:e.t,p:{...p},a:(view-e.id)*TAU/SH.pl.length,s:-1})};
 const drawCard=put=>{const q=shown[0];if(!q)return;if(q.s<0)q.s=clock;if(cardFor!=q){cardT=tex(cardFace(q.t,q.p),cardT);cardFor=q}
  const life=shown.length>1?1.5:CARD.life,t=clock-q.s;if(t>=life){shown.shift();return}
@@ -961,7 +969,7 @@ const update=dt=>{DT=dt;clock+=dt;for(let i=0;i<timers.length;)if(timers[i].t<=c
  if(uiDirty)ui();scene()};
 const flat=now=>{if(xr)return;requestAnimationFrame(flat);const dt=clamp((now-last)/1000||.016,.001,.05);last=now;frame(dt)};
 const frame=dt=>{beat=performance.now();update(dt);const r=Math.min(devicePixelRatio,2),w=Math.round(cv.clientWidth*r),h=Math.round(cv.clientHeight*r);if(cv.width!=w||cv.height!=h){cv.width=w;cv.height=h}const c=flatCam();camR=c.slice(0,3);camE=c.slice(12,15);shadow();gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);gl.clear(gl.DEPTH_BUFFER_BIT|gl.COLOR_BUFFER_BIT);draw(rinv(c),flatP(),camE)};
-const vrFrame=(now,f)=>{const s=f.session;s.requestAnimationFrame(vrFrame);const dt=clamp((now-last)/1000||.011,.001,.05);last=now;const pose=f.getViewerPose(refSpace);if(!pose)return;beat=performance.now();const hm=[...pose.transform.matrix];
+const vrFrame=(now,f)=>{const s=f.session;s.requestAnimationFrame(vrFrame);keepUp(s,now-last);const dt=clamp((now-last)/1000||.011,.001,.05);last=now;const pose=f.getViewerPose(refSpace);if(!pose)return;beat=performance.now();const hm=[...pose.transform.matrix];
  if(!home)home=M(RY(-Math.atan2(hm[8],hm[10])),T(-hm[12],-hm[13],-hm[14]));const r=rig(),E=r.m;hands=[];const lit=new Map;let hh=null;if(drag&&![...s.inputSources].includes(drag.src)){drag=null;savePanels()}
  for(const src of s.inputSources){const q=src.targetRaySpace&&f.getPose(src.targetRaySpace,refSpace);if(!q)continue;const m=mm(home,[...q.transform.matrix]),h={src,m,p:m.slice(12,15),d:norm(mul(m.slice(8,11),-1)),t:1.6,btn:-1,pan:null,hit:null,near:false};
   if(drag&&drag.src==src)drag.p.m=mm(m,drag.o);
@@ -971,7 +979,7 @@ const vrFrame=(now,f)=>{const s=f.session;s.requestAnimationFrame(vrFrame);const
   if(grab&&grab.src==src&&dice[0]){const wp=mp(E,h.p),wd=norm(md(E,h.d)),P=grab.dist>.15?add(wp,mul(wd,grab.dist)):add(wp,mul(wd,.06));dice[0].p=P;dice[0].q=qn(qmul(qaxis(norm([1,1,0]),dt*4),dice[0].q));grab.hist.push({p:P,t:now/1000});while(grab.hist.length>2&&grab.hist[grab.hist.length-1].t-grab.hist[0].t>.09)grab.hist.shift()}
   const g=src.gamepad;if(g){const b=xb[src.handedness]||{},A=!!g.buttons[4]?.pressed,B=!!g.buttons[5]?.pressed,x=g.axes[2]??g.axes[0]??0,y=g.axes[3]??g.axes[1]??0,sx=Math.abs(x)>.7?Math.sign(x):Math.abs(x)<.35?0:b.sx||0;
    if(A&&!b.A&&canRoll())humanRoll();if(B&&!b.B){home=null;tweak.a=tweak.d=tweak.y=0}const pull=drag&&drag.src==src;if(pull&&Math.abs(y)>.25)drag.o[14]=clamp(drag.o[14]+y*dt*.6,-2.5,-.12);if(!pull&&sx&&sx!=b.sx)tweak.a+=sx*Math.PI/4;if(!pull&&Math.abs(y)>.25&&Math.abs(y)>Math.abs(x)){tweak.d=clamp(tweak.d-y*dt*.35,-.3,.3);tweak.y=clamp(tweak.y-y*dt*.12,-.2,.2)}xb[src.handedness]={A,B,sx}}}
- hover(hh);for(const p of PANELS){const b=lit.get(p)??-1;if(b!=p.lit){p.lit=b;uiDirty=true}}
+ hover(hh);for(const p of PANELS){const b=lit.get(p)??-1;if(b!=p.lit){p.lit=b;if(!uiDirty)DRAWP[p.k]()}}
  const W=mm(E,mm(home,hm));camR=norm(W.slice(0,3));camE=W.slice(12,15);
  update(dt);shadow();const Lr=s.renderState.baseLayer;gl.bindFramebuffer(gl.FRAMEBUFFER,Lr.framebuffer);gl.clear(gl.DEPTH_BUFFER_BIT|gl.COLOR_BUFFER_BIT);
  for(const v of pose.views){const p=Lr.getViewport(v);gl.viewport(p.x,p.y,p.width,p.height);const q=mm(home,[...v.transform.matrix]),V=mm(rinv(q),r.inv);draw(V,[...v.projectionMatrix],mp(E,q.slice(12,15)),E)}};
