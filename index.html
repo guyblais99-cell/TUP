@@ -944,28 +944,28 @@ $('bhost').onclick=()=>{audio();hostAsk=!hostAsk;netSay('');if(hostAsk)$('net').
 
 /* ===== panels in the headset ===== */
 /* each panel floats at m (metres, from the seat); point at one and hold the grip, or the trigger on an empty part, to carry it. r holds its buttons */
-const panel=(k,def,w,W,H)=>({k,def,m:def,w,fw:w,dw:w,h:w*H/W,W,H,dock:false,c:canvasX(W,H),t:null,r:[],on:true,lit:-1});
-const PD=panel('desk',M(T(-.56,-.12,-.68),RY(.72),RX(-.14)),.3,640,560),PH=panel('hand',M(T(-.6,.3,-.68),RY(.72),RX(.14)),.48,960,640),PS_=panel('score',M(T(.56,-.12,-.68),RY(-.72),RX(-.14)),.25,640,560),PB=panel('say',T(0,.26,-1.3),.8,1024,150),PG=panel('goal',M(T(-.6,.3,-.68),RY(.72),RX(.14)),.4,640,400),PW_=panel('watch',ID,.32,640,84),FLOATS=[PD,PS_,PB,PG,PH],PANELS=[...FLOATS,PW_];
+const panel=(k,def,w,W,H)=>({k,def,m:def,w,fw:w,dw:w,wf:1,h:w*H/W,W,H,dock:false,c:canvasX(W,H),t:null,r:[],on:true,lit:-1});
+const PD=panel('desk',M(T(-.56,-.12,-.68),RY(.72),RX(-.14)),.3,640,560),PH=panel('hand',M(T(-.6,.3,-.68),RY(.72),RX(.14)),.4,960,640),PS_=panel('score',M(T(.56,-.12,-.68),RY(-.72),RX(-.14)),.25,640,560),PB=panel('say',T(0,.26,-1.3),.8,1024,150),PG=panel('goal',M(T(-.6,.3,-.68),RY(.72),RX(.14)),.4,640,400),PW_=panel('watch',ID,.32,640,84),FLOATS=[PD,PS_,PB,PG,PH],PANELS=[...FLOATS,PW_];
 /* ===== the watch: turn your wrist towards your face, as if to read the time, and the cards kept there (dock) open above it, all
    together: at first your element with your perks under it. With the other hand, hold a card by its top bar and drag it out to leave
    it floating in the room; drop it back near the wrist to put it away. */
 const DOCKS=FLOATS,/* any panel can be kept there */DOCKW=.32,WR={hand:'left',open:false,t:0,c:null,z:null,yaw:0,g:null,src:null,head:[0,0,0],press:null,quit:0,seen:false};
 try{if(localStorage.tupWatch=='right')WR.hand='right'}catch(e){}
-const setDock=(p,on)=>{p.dock=on;p.w=on?DOCKW:p.fw;p.h=p.w*p.H/p.W;uiDirty=true},dock0=()=>{for(const p of FLOATS)setDock(p,p==PG||p==PH)};dock0();
+const setDock=(p,on)=>{p.dock=on;p.w=on?DOCKW:p.fw*p.wf;p.h=p.w*p.H/p.W;uiDirty=true},dock0=()=>{for(const p of FLOATS)setDock(p,p==PG||p==PH)};dock0();
 /* a carried panel is close enough to the wrist to be put away there */
 const dropOn=()=>!!(drag&&!drag.two&&WR.g&&WR.c&&Math.hypot(...sub(drag.p.m.slice(12,15),add(WR.c,[0,.12,0])))<.26);
 const vis=p=>p.on&&(p==PW_?dropOn()||WR.open&&!DOCKS.some(q=>q.dock):!p.dock||WR.open);
 const setWatch=(h,save)=>{WR.hand=h;WR.open=false;WR.press=null;$('bwatch').textContent=`VR watch: ${h} hand`;if(save)try{localStorage.tupWatch=h}catch(e){}uiDirty=true},flipWatch=()=>setWatch(WR.hand=='left'?'right':'left',1);$('bwatch').onclick=flipWatch;setWatch(WR.hand);
 /* how wide a floating panel may be, in metres */
-const PMIN=.14,PMAX=1.4,setW=(p,w)=>{p.fw=p.w=clamp(w,PMIN,PMAX);p.h=p.w*p.H/p.W},tall=p=>p.w*(p.used||p.H)/p.W;
+const PMIN=.14,PMAX=1.4,setW=(p,w)=>{p.fw=clamp(w,PMIN,PMAX);p.w=p.dock?DOCKW:p.fw*p.wf;p.h=p.w*p.H/p.W},tall=p=>p.w*(p.used||p.H)/p.W;
 /* take a panel off the wrist: hand h now carries it by the point it holds, d metres along its ray */
-const tearOff=(h,p,d)=>{const at=add(h.p,mul(h.d,d)),m=p.m.slice(),k=p.fw/p.w,c=add(at,mul(sub(m.slice(12,15),at),k));m[12]=c[0];m[13]=c[1];m[14]=c[2];setDock(p,false);p.m=m;drag={src:h.src,p,d,o:mm(rinv(h.m),m)};snd.card()};
+const tearOff=(h,p,d)=>{const at=add(h.p,mul(h.d,d)),m=p.m.slice(),k=p.fw*p.wf/p.w,c=add(at,mul(sub(m.slice(12,15),at),k));m[12]=c[0];m[13]=c[1];m[14]=c[2];setDock(p,false);p.m=m;drag={src:h.src,p,d,o:mm(rinv(h.m),m)};snd.card()};
 /* two hands on a panel stretch it. With both rays on it, it stays under both points and its size follows the gap between them (pts).
    Otherwise it stays under the first hand's point and its size follows the gap between the hands, so apart always means bigger */
 const holdPt=(h,d)=>add(h.p,mul(h.d,d)),gapOf=(a,b,q)=>{const A=holdPt(a,drag.d),B=holdPt(b,q.d);return{gap:Math.max(.04,Math.hypot(...(q.pts?sub(B,A):sub(b.p,a.p)))),at:q.pts?mul(add(A,B),.5):A}};
-const stretchOn=h=>{const a=hands.find(q=>q.src==drag.src);if(!a)return;const p=drag.p,on=h.pan==p,q={src:h.src,d:on?h.t:drag.d,w:p.w,pts:false};q.pts=on&&dot(sub(holdPt(h,q.d),holdPt(a,drag.d)),sub(h.p,a.p))>0;const g=gapOf(a,h,q);q.gap=g.gap;q.off=sub(p.m.slice(12,15),g.at);drag.two=q;snd.pick()};
+const stretchOn=h=>{const a=hands.find(q=>q.src==drag.src);if(!a)return;const p=drag.p,on=h.pan==p,q={src:h.src,d:on?h.t:drag.d,w:p.fw,pts:false};q.pts=on&&dot(sub(holdPt(h,q.d),holdPt(a,drag.d)),sub(h.p,a.p))>0;const g=gapOf(a,h,q);q.gap=g.gap;q.off=sub(p.m.slice(12,15),g.at);drag.two=q;snd.pick()};
 const stretch=()=>{const q=drag?.two;if(!q)return;const a=hands.find(h=>h.src==drag.src),b=hands.find(h=>h.src==q.src),p=drag.p;if(!a||!b)return stretchOff(b?drag.src:q.src);
- const g=gapOf(a,b,q);setW(p,q.w*g.gap/q.gap);const c=add(g.at,mul(q.off,p.w/q.w)),m=p.m.slice();m[12]=c[0];m[13]=c[1];m[14]=c[2];p.m=m};
+ const g=gapOf(a,b,q);setW(p,q.w*g.gap/q.gap);const c=add(g.at,mul(q.off,p.fw/q.w)),m=p.m.slice();m[12]=c[0];m[13]=c[1];m[14]=c[2];p.m=m};
 /* one hand lets go: the other carries on holding it */
 const stretchOff=src=>{const q=drag.two,keep=src==q.src?drag.src:q.src,h=hands.find(h=>h.src==keep);if(src!=q.src)drag.d=q.d;drag.two=null;drag.src=keep;if(h)drag.o=mm(rinv(h.m),drag.p.m);savePanels()};
 /* grip space: x runs out of the back of a right hand (into the back of a left one) and y up the arm */
@@ -998,13 +998,18 @@ const drawDesk=()=>{const p=PD,c=p.c,quit=!!WR.quit&&SH.win<0,A=quit?quitActs():
  if(!quit&&!over){const i=p.r.length;c.fillStyle=i==p.lit?'#ffc53d':'#efe2c4';rr(c,490,28,124,58,20);c.fillStyle='#10232b';c.font=FB(27);c.textAlign='center';c.fillText('Menu',552,58);p.r.push([490,28,614,86,askQuit])}
  {const L=[['Scene: '+ENV.n,nextEnv],[`Watch: ${WR.hand} hand`,flipWatch]];if(movedP())L.push(['Panels back',resetPanels]);const w=(588-12*(L.length-1))/L.length;L.forEach(([t,f],k)=>{const i=p.r.length,x=26+k*(w+12);c.fillStyle=i==p.lit?'#ffc53d':'#efe2c4';rr(c,x,by,w,50,20);c.fillStyle='#10232b';fit(c,FB,t,25,w-20);c.textAlign='center';c.fillText(t,x+w/2,by+26);p.r.push([x,by,x+w,by+50,f])})}p.t=tex(c.canvas,p.t)};
 /* the whole hand, one card each; the ones you can play now have a bright Play bar */
-const drawHand=()=>{const p=PH,c=p.c,me=SH.pl[view],cards=me&&me.human&&cover<0?me.perks:[];p.on=!!(me&&me.human&&cover<0);p.r=[];p.used=!cards.length?170:cards.length<4?362:p.H;c.clearRect(0,0,p.W,p.H);c.fillStyle='#10232bee';rr(c,0,0,p.W,p.used,40);grip(c,p,'#ffffff66');c.textBaseline='middle';c.textAlign='left';c.fillStyle='#fff';c.font=FD(34);c.fillText(`Your perk cards (${cards.length})`,34,50);
- const n=cards.length,cols=n<=6?3:n<=12?4:Math.ceil(Math.sqrt(n*1.4)),rows=Math.max(2,Math.ceil(n/cols)),g=16,w=(p.W-g*(cols+1))/cols,h=(p.H-84-g*rows)/rows,ok=mine()&&!mode;
+/* give a panel another picture size: wf keeps its cards the same size in the room however many there are. Coming off the wrist, its top
+   bar stays where the hand holds it */
+const layPanel=(p,W,H,wf)=>{const lay=p.dock?'wrist':'room',h0=p.h;if(p.W!=W||p.H!=H){p.W=W;p.H=H;const k=p.c.canvas;k.width=W*TXS;k.height=H*TXS;p.c.scale(TXS,TXS)}p.wf=wf;setW(p,p.fw);
+ if(lay=='room'&&p.lay=='wrist'){const t=T(0,(h0-p.h)/2,0);p.m=mm(p.m,t);if(drag?.p==p)drag.o=mm(drag.o,t)}p.lay=lay};
+/* on the wrist the cards are stacked in rows; floating in the room they lie side by side in one low strip, as wide as it needs to be */
+const drawHand=()=>{const p=PH,c=p.c,me=SH.pl[view],cards=me&&me.human&&cover<0?me.perks:[];p.on=!!(me&&me.human&&cover<0);p.r=[];const num=cards.length,row=!p.dock,cols=row?(num>12?Math.ceil(num/2):Math.max(1,num)):num<=6?3:num<=12?4:Math.ceil(Math.sqrt(num*1.4));if(row){const W=num?clamp(16+312*cols,420,2512):420;layPanel(p,W,!num?170:num>12?640:362,W/960);p.used=p.H}else{layPanel(p,960,640,1);p.used=!num?170:num<4?362:p.H}c.clearRect(0,0,p.W,p.H);c.fillStyle='#10232bee';rr(c,0,0,p.W,p.used,40);grip(c,p,'#ffffff66');c.textBaseline='middle';c.textAlign='left';c.fillStyle='#fff';c.font=FD(34);c.fillText(`Your perk cards (${cards.length})`,34,50);
+ const n=num,rows=row?(n>12?2:1):Math.max(2,Math.ceil(n/cols)),g=16,w=(p.W-g*(cols+1))/cols,h=(p.H-84-g*rows)/rows,ok=mine()&&!mode;
  cards.forEach((t,i)=>{const x=g+i%cols*(w+g),y=84+(i/cols|0)*(h+g),u=ok&&usable(G,view,t),k=Math.min(1,w/296),bar=Math.min(58,h*.27);c.fillStyle=u&&i==p.lit?'#fff0c2':'#fbf5e8';rr(c,x,y,w,h,20);c.fillStyle=css(PERK[t][2]);rr(c,x,y,w,14,7);c.textAlign='left';c.fillStyle='#10232b';fit(c,FD,PERK[t][0],32*k,w-28);c.fillText(PERK[t][0],x+14,y+14+h*.13);
   c.fillStyle='#4a4436';c.font=FB(Math.round(23*k));const lh=27*k,top=y+14+h*.13+34*k;{const L=PERK[t][1];if(L.length>70)c.font=FB(Math.round(20*k))}wrap(c,PERK[t][1],x+14,top,w-28,PERK[t][1].length>70?24*k:lh,Math.max(1,Math.floor((y+h-(u?bar+14:8)-top+lh*.6)/lh)));
   if(u){c.fillStyle=i==p.lit?'#ffc53d':'#ff5b3a';rr(c,x+12,y+h-bar-10,w-24,bar,16);c.fillStyle='#10232b';c.textAlign='center';c.font=FB(Math.round(bar*.52));c.fillText('Play',x+w/2,y+h-10-bar/2+1)}
   p.r.push([x,y,x+w,y+h,()=>u?usePerk(t):snd.no()])});
- if(!n){c.fillStyle='#ffffffb0';c.font=FB(28);c.fillText('None yet. Reach your element to draw one.',34,130)}p.t=tex(c.canvas,p.t)};
+ if(!n){c.fillStyle='#ffffffb0';{const t='None yet. Reach your element to draw one.';fit(c,FB,t,28,p.W-60);c.fillText(t,34,122)}}p.t=tex(c.canvas,p.t)};
 /* your element cards: the ones you have, the one you are after, and the rest still face down */
 const drawGoal=()=>{const p=PG,c=p.c,me=SH.pl[view],g=goalOf();p.on=!!g;p.r=[];p.used=p.dock?166:400;c.clearRect(0,0,640,400);if(g&&p.dock){const n=me.goals.length;c.fillStyle='#fbf5e8';rr(c,0,0,640,166,34);grip(c,p,'#cdbf9c');c.textBaseline='middle';c.textAlign='left';c.drawImage(ICONS[g[0]].c,22,30,118,118);const w=446-n*62;c.fillStyle='#5b4a2a';fit(c,FB,g[1],28,w);c.fillText(g[1],158,62);c.fillStyle='#10232b';fit(c,FD,g[2],54,w);c.fillText(g[2],158,112);
    me.goals.forEach((e,k)=>{const x=622-(n-k)*62+29,got=k<me.got,now=k==me.got;c.fillStyle=now?'#ffc53d':got?'#56b847':'#10232b';c.beginPath();c.arc(x,92,28,0,TAU);c.fill();if(got||now)c.drawImage(ICONS[e].c,x-22,70,44,44);else{c.fillStyle='#ffffffb0';c.font=FD(32);c.textAlign='center';c.fillText('?',x,94);c.textAlign='left'}})}else if(g){c.fillStyle='#fbf5e8';rr(c,0,0,640,400,40);grip(c,p,'#cdbf9c');c.textBaseline='middle';c.textAlign='left';c.drawImage(ICONS[g[0]].c,34,38,150,150);c.fillStyle='#5b4a2a';fit(c,FB,g[1],32,400);c.fillText(g[1],212,84);c.fillStyle='#10232b';fit(c,FD,g[2],64,400);c.fillText(g[2],212,140);
