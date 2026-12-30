@@ -29,6 +29,8 @@ button:disabled{opacity:.45;cursor:default}
 #seats em{display:flex;gap:3px;font-style:normal}#seats em s{width:11px;height:11px;border-radius:50%;background:#ffffff30;text-decoration:none}
 #seats small{font-size:13px;white-space:nowrap}#seats .pk{background:#ffc53d;color:#10232b;border-radius:5px;padding:0 6px;font-weight:700}@media(max-width:620px){#seats .lg{display:none}}#seats .st{color:#ff8a6b;font-weight:700}#seats .on .st{color:#a82a10}
 #tools{position:absolute;top:10px;right:10px;z-index:2;display:grid;justify-items:end;gap:8px}#bset{display:flex;align-items:center;gap:8px;font-size:15px;padding:6px 14px}#bset[aria-expanded=true]{background:var(--sun)}
+#bmic{display:flex;align-items:center;gap:7px;font-size:15px;padding:6px 14px}#bmic.live{background:#7be08a}.vm{display:inline-flex;align-items:center;border-radius:8px;padding:1px}.talk{background:#7be08a!important;color:#10232b!important}
+#seats button.vm{min-height:0;padding:2px 5px;background:#ffffff26;color:inherit;border-radius:8px;position:relative}#seats button.vm::after{content:'';position:absolute;inset:-7px -4px}#seats .on button.vm{background:#10232b1f}#seats .vm:disabled{opacity:.7}
 #setp{pointer-events:auto;display:grid;gap:6px;width:210px;max-height:calc(100vh - 76px);overflow:auto;padding:8px;border-radius:18px;background:#0b232bf2}#setp button{width:100%;text-align:left;font-size:16px}#setp #bvr2{background:var(--coral);color:#2a0a02}#setp #bmenu{background:#ffffff1c;color:#fff}
 #low{position:absolute;inset:auto 0 max(10px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:8px;padding:0 10px}
 #say{background:#0b232bee;color:#fff;border-radius:14px;padding:7px 16px;text-align:center;max-width:640px;white-space:pre-line}#say:empty{display:none}
@@ -46,7 +48,7 @@ button:disabled{opacity:.45;cursor:default}
  #acts{gap:6px}#acts button{font-size:14px;min-height:38px;padding:4px 12px}#mine{flex-direction:row;align-items:stretch;justify-content:center}
  #goal{padding:3px 9px 3px 3px;gap:6px}#goal canvas{width:40px;height:40px}#goal b{font-size:15px}#goal span{font-size:11px}
  #hand{max-width:calc(100vw - 150px)}#hand div{width:108px;padding:4px 7px 5px;border-top-width:5px}#hand b{font-size:13px}#hand span{font-size:11px}#hand button{min-height:28px;font-size:13px}
- #seats{gap:3px}#seats div{font-size:12px;padding:2px 7px 2px 4px}#seats i{width:14px;height:14px}#bset{font-size:14px;padding:4px 12px}}
+ #seats{gap:3px}#seats div{font-size:12px;padding:2px 7px 2px 4px}#seats i{width:14px;height:14px}#bset,#bmic{font-size:14px;padding:4px 12px}}
 #menu{position:fixed;inset:0;overflow:auto;display:flex;background:linear-gradient(90deg,#08202af2,#08202ac4 46%,#08202a00 80%)}
 #menu .in{margin:auto 0;width:min(560px,100%);padding:22px 20px 28px;color:#fff}
 #menu h1{font-size:clamp(40px,8vw,66px);margin:0 0 10px;color:var(--sun);max-width:9em}#menu p{margin:0 0 14px;max-width:50ch}
@@ -70,7 +72,8 @@ details{margin-top:12px;max-width:56ch}summary{cursor:pointer;font-weight:700;pa
 <div id="hud" hidden>
   <div id="seats"></div>
   <div id="tools"><button id="bset" aria-expanded="false" aria-controls="setp"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="8" cy="17" r="2.6" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>Settings</button>
-    <div id="setp" role="group" aria-label="Settings" hidden><button id="bvr2" hidden>Enter VR</button><button id="bcam">Top view</button><button id="benv">Scene</button><button id="bwatch" hidden>VR watch</button><button id="bsnd">Sound on</button><button id="bmus">Music on</button><button id="bmenu">Main menu</button></div></div>
+    <div id="setp" role="group" aria-label="Settings" hidden><button id="bvr2" hidden>Enter VR</button><button id="bcam">Top view</button><button id="bvoice" hidden>Join voice chat</button><button id="benv">Scene</button><button id="bwatch" hidden>VR watch</button><button id="bsnd">Sound on</button><button id="bmus">Music on</button><button id="bmenu">Main menu</button></div>
+    <button id="bmic" hidden></button></div>
   <div id="low"><div id="say" role="status"></div><div id="acts"></div>
     <div id="mine"><div id="goal"><canvas id="gi" width="128" height="128"></canvas><div><span id="gk"></span><b class="f" id="gn"></b></div></div><div id="hand" aria-label="Your perk cards"></div></div></div>
 </div>
@@ -92,8 +95,8 @@ details{margin-top:12px;max-width:56ch}summary{cursor:pointer;font-weight:700;pa
   <h3>Cage</h3><ul><li><b>Rolling a 1:</b> use the cage or move 1 spot.</li><li><b>Rolling a 6:</b> use the cage and move 3 spots, or move all 6 spots.</li><li>You may cage any player on the board, or several players if they are on the same spot.</li><li>If you are caged, rolling a 1 on your turn grants you freedom and you roll again. Otherwise the cage is removed and you skip your turn.</li><li>If both cages are in use, the cage cannot be used.</li><li>If two or more players are in a cage, it stays in use until the last caged player’s turn.</li></ul>
   <h3>Secret Perks</h3><ul id="perklist"></ul>
   <h3>How to win</h3><p>The first player to flip all their ELEMENT tokens and reach the Finish wins!</p>
-  <h3>In this app</h3><ul><li>Before you end your turn you can step back along your path to get moves back.</li><li>Double Move, Go Through Wall, Move Along Border and Rotate Extra Tile return to your hand if you played them but never needed them.</li><li>Players still waiting on the Start corner cannot be caged.</li></ul></details>
-  <details><summary>Controls</summary><ul><li><b>VR:</b> point and pull the trigger to pick. Grab the die with trigger or grip and throw it. Stick left or right moves you round the table, up or down leans in. A or X rolls, B or Y re-centres. Turn your left wrist towards your face, like reading a watch, to see your element and perks; point with the other hand to play a card. Hold a card by the bar along its top and drag it to leave it floating in the room, and drop it by your wrist to put it back. Any floating panel can be kept on the wrist this way. While the watch is open, the stick on that hand turns it left or right. Left-handed? Choose “Watch” on the main panel, or in Settings, to wear it on the right. Menu, on the turn box, goes back to the main menu and leaves VR. Floating panels move: point at one, hold the grip and carry it, and push the stick to send it away or pull it closer. To resize one, hold it, press grip or trigger on the other hand too, and pull your hands apart or together.</li><li><b>Touch:</b> flick or tap the die to roll. Tap a tile, then a round arrow to turn it. Tap a glowing spot to move. Drag to look, pinch to zoom.</li><li><b>Mouse and keys:</b> click to pick, drag to look, wheel to zoom. Space rolls, Q and E turn the chosen tile, T switches to top view.</li></ul></details>
+  <h3>In this app</h3><ul><li>Before you end your turn you can step back along your path to get moves back.</li><li>Double Move, Go Through Wall, Move Along Border, Rotate Extra Tile and 180° Rotation return to your hand if you played them but never needed them.</li><li>After a turn, tap “Turn a tile” to use an extra turn on any tile, the same one included.</li><li>Players still waiting on the Start corner cannot be caged.</li></ul></details>
+  <details><summary>Controls</summary><ul><li><b>VR:</b> point and pull the trigger to pick. Grab the die with trigger or grip and throw it. Stick left or right moves you round the table, up or down leans in. A or X rolls, B or Y re-centres. Turn your left wrist towards your face, like reading a watch, to see your element and perks; point with the other hand to play a card. Hold a card by the bar along its top and drag it to leave it floating in the room, and drop it by your wrist to put it back. Any floating panel can be kept on the wrist this way. While the watch is open, the stick on that hand turns it left or right. Left-handed? Choose “Watch” on the main panel, or in Settings, to wear it on the right. Menu, on the turn box, goes back to the main menu and leaves VR. Floating panels move: point at one, hold the grip and carry it, and push the stick to send it away or pull it closer. To resize one, hold it, press grip or trigger on the other hand too, and pull your hands apart or together.</li><li><b>Touch:</b> flick or tap the die to roll. Tap a tile, then a round arrow to turn it. Tap a glowing spot to move. Drag to look, pinch to zoom.</li><li><b>Mouse and keys:</b> click to pick, drag to look, wheel to zoom. Space rolls, Q and E turn the chosen tile, T switches to top view, M mutes your microphone.</li><li><b>Voice chat, in online games:</b> press Voice chat to join and allow the microphone. The same button then mutes and unmutes you, and Settings has Leave voice chat, which switches the microphone off. Tap the microphone beside another player’s name to silence them for you only. In VR the buttons are on the players panel; join once before you enter VR so the browser can ask for the microphone.</li><li><b>Bodies in VR, in online games:</b> your body follows your real head and hands for the other players who are in VR.</li></ul></details>
 </div></div>
 <script>
 /* which way the view turns when it is dragged: -1 drags right to look right, 1 (the default) is the other way round; remembered on this device */
@@ -124,6 +127,7 @@ const lookM=(e,t)=>{const z=norm(sub(e,t)),x=norm(cross([0,1,.0001],z)),y=cross(
 /* quaternions [x,y,z,w] for the die */
 const qmul=(a,b)=>[a[3]*b[0]+a[0]*b[3]+a[1]*b[2]-a[2]*b[1],a[3]*b[1]-a[0]*b[2]+a[1]*b[3]+a[2]*b[0],a[3]*b[2]+a[0]*b[1]-a[1]*b[0]+a[2]*b[3],a[3]*b[3]-a[0]*b[0]-a[1]*b[1]-a[2]*b[2]];
 const qn=q=>{const l=Math.hypot(q[0],q[1],q[2],q[3])||1;return q.map(v=>v/l)},qrand=()=>qn([rnd(-1,1),rnd(-1,1),rnd(-1,1),rnd(-1,1)]);
+const mq=m=>{const t=m[0]+m[5]+m[10];if(t>0){const s=Math.sqrt(t+1)*2;return[(m[6]-m[9])/s,(m[8]-m[2])/s,(m[1]-m[4])/s,s/4]}const i=m[0]>m[5]&&m[0]>m[10]?0:m[5]>m[10]?1:2,j=(i+1)%3,k=(i+2)%3,s=Math.sqrt(1+m[i*5]-m[j*5]-m[k*5])*2,q=[0,0,0,0];q[i]=s/4;q[j]=(m[i*4+j]+m[j*4+i])/s;q[k]=(m[i*4+k]+m[k*4+i])/s;q[3]=(m[j*4+k]-m[k*4+j])/s;return q},qmix=(a,b,t)=>{const s=a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3]<0?-1:1;return qn(a.map((v,i)=>v+(b[i]*s-v)*t))};
 const qm=([x,y,z,w])=>[1-2*(y*y+z*z),2*(x*y+z*w),2*(x*z-y*w),0,2*(x*y-z*w),1-2*(x*x+z*z),2*(y*z+x*w),0,2*(x*z+y*w),2*(y*z-x*w),1-2*(x*x+y*y),0,0,0,0,1];
 
 /* ===== shaders ===== */
@@ -218,7 +222,7 @@ const distField=(G,goal)=>{const D=new Int16Array(100).fill(999),q=[];if(goal<64
 
 /* ===== perks ===== */
 const P_ESC=0,P_180=1,P_WALL=2,P_CAGE=3,P_BORDER=4,P_DOUBLE=5,P_REV=6,P_NONE=7,P_EXTRA=8,P_XTILE=9,P_LOCK=10;
-const PERK=[['Escape from Cage','Exit the cage and continue your turn as normal.',0x1e90ff],['180° Rotation','Rotate a tile 180°.',0x8b5cf6],['Go Through Wall','Go through one wall on your turn.',0xff6a1f],['Cage Anyone','Cage anyone you choose.',0xe63946],['Move Along Border','Exit the board and move along the border if the path is open. Keep enough moves to re-enter.',0x56b847],['Double Move','Move up to double the amount you rolled.',0xffc53d],['Reverse Rotation','Reverse the last player’s rotation.',0x14b8a6],['No Perk','No perk, sorry :[',0x9aa3a8],['Extra Turn','Play another full turn.',0xff5fa2],['Rotate Extra Tile','Rotate a second tile.',0x2f7de0],['Lock a Tile','Nobody can rotate it until your next turn.',0x6b7280]];
+const PERK=[['Escape from Cage','Exit the cage and continue your turn as normal.',0x1e90ff],['180° Rotation','Turn a tile 90° twice, both times the same way.',0x8b5cf6],['Go Through Wall','Go through one wall on your turn.',0xff6a1f],['Cage Anyone','Cage anyone you choose.',0xe63946],['Move Along Border','Exit the board and move along the border if the path is open. Keep enough moves to re-enter.',0x56b847],['Double Move','Move up to double the amount you rolled.',0xffc53d],['Reverse Rotation','Reverse the last player’s rotation.',0x14b8a6],['No Perk','No perk, sorry :[',0x9aa3a8],['Extra Turn','Play another full turn.',0xff5fa2],['Rotate Extra Tile','Turn a second tile, or the same tile again.',0x2f7de0],['Lock a Tile','Nobody can rotate it until your next turn.',0x6b7280]];
 $('perklist').replaceChildren(...PERK.map(p=>{const l=document.createElement('li'),b=document.createElement('b');b.textContent=p[0]+': ';l.append(b,p[1]);return l}));
 
 /* ===== the rules ===== */
@@ -243,18 +247,22 @@ const freeP=(G,id)=>{const p=G.pl[id],s=p.cage;if(s>=0){G.cages[s]=G.cages[s].fi
 const take=(G,p,t)=>{p.perks.splice(p.perks.indexOf(t),1);G.disc.push(t)};
 const rotNode=(n,t,d)=>n<64&&tileOf(n)==t?nodeOf(t,(cornerOf(n)+d+4)%4):n;
 const rotate=(G,t,d)=>{const q=G.tiles[t];q.r=(q.r+d+4)%4;for(const p of G.pl)p.node=rotNode(p.node,t,d);if(G.trail&&G.trail.length)G.trail=G.trail.map(n=>rotNode(n,t,d))};
-const banned=(G,t,d)=>!G.arm.rev&&G.last.some(l=>l.t==t&&(l.d==2?d==2:d==-l.d));
-const canRot=(G,id,t,d)=>G.turn==id&&G.phase=='turn'&&G.rots.length<G.maxRot&&t>=0&&t<16&&(d==1||d==-1||d==2&&G.arm.r180)&&!G.locks.some(l=>l.t==t)&&!G.rots.some(r=>r.t==t)&&!banned(G,t,d);
+/* every turn is a quarter turn. The 180° card adds a second quarter to a tile already turned, the same way (h marks it); Rotate Extra
+   Tile adds one more turn of any tile, the same one included. What counts for "do not reverse the last player" is where a tile ends up */
+const netTurn=(L,t)=>L.reduce((s,r)=>r.t==t?s+r.d:s,0)&3,undoes=(G,t,d)=>{const l=netTurn(G.last,t);return l>0&&(l+netTurn(G.rots,t)+d&3)==0},banned=(G,t,d)=>!G.arm.rev&&undoes(G,t,d);
+const slots=G=>G.rots.filter(r=>!r.h).length,halfOn=(G,t,d)=>!!G.arm.r180&&!G.rots.some(r=>r.h)&&G.rots.some(r=>r.t==t&&r.d==d);
+const canRot=(G,id,t,d)=>G.turn==id&&G.phase=='turn'&&t>=0&&t<16&&(d==1||d==-1)&&(slots(G)<G.maxRot||halfOn(G,t,d))&&!G.locks.some(l=>l.t==t)&&!banned(G,t,d);
+const canTurn=(G,id,t)=>canRot(G,id,t,1)||canRot(G,id,t,-1),anyTurn=(G,id)=>G.tiles.some((_,t)=>canTurn(G,id,t)),armed=(G,o)=>({...G,arm:{...G.arm,...o}});
 const newTurn=G=>{G.trail=[];G.phase='roll';G.roll=0;G.base=0;G.used=0;G.rots=[];G.maxRot=1;G.arm={};G.moved=false;G.cageOpt=false;G.wallUsed=false;G.wallAt=0;G.borderUsed=false;G.spent=[];G.locks=G.locks.filter(l=>l.by!=G.turn);for(const q of G.pl){delete q.plan;delete q.cd}};
-/* movement perks that were played but never needed go back to the player's hand */
-const refund=G=>{const p=G.pl[G.turn],back=[];for(const t of G.spent||[])if(t==P_DOUBLE&&G.used<=G.base||t==P_WALL&&!G.wallUsed||t==P_BORDER&&!G.borderUsed||t==P_XTILE&&G.rots.length<2){const i=G.disc.lastIndexOf(t);if(i>=0)G.disc.splice(i,1);p.perks.push(t);back.push(t)}return back};
-const endTurn=(G,again)=>{const id=G.turn,back=refund(G);if(G.rots.length)G.last=G.rots.map(r=>({...r}));if(!again)G.turn=(id+1)%G.pl.length;newTurn(G);return{k:'turn',id:G.turn,again:!!again,back,from:id}};
+/* movement and turning perks that were played but never needed go back to the player's hand */
+const refund=G=>{const p=G.pl[G.turn],back=[];for(const t of G.spent||[])if(t==P_DOUBLE&&G.used<=G.base||t==P_WALL&&!G.wallUsed||t==P_BORDER&&!G.borderUsed||t==P_XTILE&&slots(G)<2||t==P_180&&!G.rots.some(r=>r.h)){const i=G.disc.lastIndexOf(t);if(i>=0)G.disc.splice(i,1);p.perks.push(t);back.push(t)}return back};
+const endTurn=(G,again)=>{const id=G.turn,back=refund(G);if(G.rots.length)G.last=[...new Set(G.rots.map(r=>r.t))].map(t=>({t,d:[0,1,2,-1][netTurn(G.rots,t)],by:id})).filter(l=>l.d);if(!again)G.turn=(id+1)%G.pl.length;newTurn(G);return{k:'turn',id:G.turn,again:!!again,back,from:id}};
 const afterRoll=(G,v)=>{G.base=v;G.phase='turn';G.cageOpt=v==1||v==6};
 /* a 1 lets you cage instead of moving; a 6 lets you cage as long as you have not moved more than 3 */
 const canCage=(G,id)=>G.turn==id&&G.phase=='turn'&&G.cageOpt&&(G.roll==1?G.used==0:G.used<=3)&&freeSlot(G)>=0&&cageTargets(G,id).length>0;
 const usable=(G,id,t)=>{if(G.turn!=id||G.win>=0)return false;const ph=G.phase,a=G.arm,pre=ph=='roll'&&G.pl[id].cage<0||ph=='turn';
- switch(t){case P_ESC:return ph=='escape';case P_180:return ph=='turn'&&!a.r180&&G.rots.length<G.maxRot;case P_WALL:return pre&&!a.wall;case P_BORDER:return pre&&!a.border;case P_DOUBLE:return pre&&!a.double;
- case P_CAGE:return pre&&freeSlot(G)>=0&&cageTargets(G,id).length>0;case P_REV:return ph=='turn'&&!a.rev&&G.last.length>0&&G.rots.length<G.maxRot;case P_EXTRA:return ph=='extra'||ph=='turn'&&G.rots.length>0;case P_XTILE:return ph=='turn'&&G.maxRot<2;case P_LOCK:return pre&&G.locks.length<16;default:return false}};
+ switch(t){case P_ESC:return ph=='escape';case P_180:return ph=='turn'&&!a.r180&&anyTurn(armed(G,{r180:1}),id);case P_WALL:return pre&&!a.wall;case P_BORDER:return pre&&!a.border;case P_DOUBLE:return pre&&!a.double;
+ case P_CAGE:return pre&&freeSlot(G)>=0&&cageTargets(G,id).length>0;case P_REV:return ph=='turn'&&!a.rev&&G.last.length>0&&anyTurn(armed(G,{rev:1}),id);case P_EXTRA:return ph=='extra'||ph=='turn'&&G.rots.length>0;case P_XTILE:return ph=='turn'&&G.maxRot<2;case P_LOCK:return pre&&G.locks.length<16;default:return false}};
 /* one move by one player; every change is recorded as an event to be played out on screen */
 const actG=(id,a,force)=>{if(!G||G.win>=0||!force&&!idle()||G.turn!=id||G.phase=='order')return false;fixG(G);const p=G.pl[id],evs=[],E=e=>evs.push({ev:e,g:clone(G)});
  /* playing the Escape or Extra Turn card from the hand is the same move as its button */
@@ -264,13 +272,13 @@ const actG=(id,a,force)=>{if(!G||G.win>=0||!force&&!idle()||G.turn!=id||G.phase=
   if(p.cage>=0){if(v==1){E({k:'roll',id,v});freeP(G,id);E({k:'free',id,why:1})}else if(p.perks.includes(P_ESC)){G.phase='escape';E({k:'roll',id,v})}else{E({k:'roll',id,v});const s=freeP(G,id);E({k:'free',id,why:0,slot:s});E(endTurn(G))}}
   else{afterRoll(G,v);E({k:'roll',id,v})}break}
  case 'escape':{if(G.phase!='escape'||a.use&&!p.perks.includes(P_ESC))return false;if(a.use){take(G,p,P_ESC);E({k:'perk',id,t:P_ESC});freeP(G,id);afterRoll(G,G.roll);E({k:'free',id,why:2})}else{freeP(G,id);E({k:'free',id,why:0});E(endTurn(G))}break}
- case 'cage':{if(!canCage(G,id))return false;const e=cageAt(G,id,a.n);if(!e)return false;G.base=G.roll==1?0:3;G.cageOpt=false;E(e);break}
+ case 'cage':{if(!canCage(G,id))return false;const e=cageAt(G,id,a.n);if(!e)return false;e.v=G.roll;G.base=G.roll==1?0:3;G.cageOpt=false;E(e);break}
  case 'extra':{if(G.phase!='extra')return false;if(a.use&&p.perks.includes(P_EXTRA)){take(G,p,P_EXTRA);E({k:'perk',id,t:P_EXTRA});E(endTurn(G,true))}else E(endTurn(G));break}
  case 'perk':{const t=a.t|0;if(!p.perks.includes(t)||!usable(G,id,t))return false;
   if(t==P_CAGE){if(freeSlot(G)<0||!cageTargets(G,id).includes(a.n))return false;take(G,p,t);E({k:'perk',id,t});E(cageAt(G,id,a.n));break}
   if(t==P_LOCK){if(!(a.n>=0&&a.n<16)||G.locks.some(l=>l.t==a.n))return false;take(G,p,t);G.locks.push({t:a.n,by:id});E({k:'perk',id,t,n:a.n});break}
-  take(G,p,t);if(t==P_EXTRA){E({k:'perk',id,t});E(endTurn(G,true));break}const A=G.arm;if(t==P_180)A.r180=1;if(t==P_WALL)A.wall=1;if(t==P_BORDER)A.border=1;if(t==P_DOUBLE)A.double=1;if(t==P_REV)A.rev=1;if(t==P_XTILE)G.maxRot=2;if([P_DOUBLE,P_WALL,P_BORDER,P_XTILE].includes(t))G.spent.push(t);E({k:'perk',id,t});break}
- case 'rot':{const t=a.t|0,d=a.d|0;if(!canRot(G,id,t,d))return false;rotate(G,t,d);G.rots.push({t,d,by:id});E({k:'rot',t,d,id});break}
+  take(G,p,t);if(t==P_EXTRA){E({k:'perk',id,t});E(endTurn(G,true));break}const A=G.arm;if(t==P_180)A.r180=1;if(t==P_WALL)A.wall=1;if(t==P_BORDER)A.border=1;if(t==P_DOUBLE)A.double=1;if(t==P_REV)A.rev=1;if(t==P_XTILE)G.maxRot=2;if([P_DOUBLE,P_WALL,P_BORDER,P_XTILE,P_180].includes(t))G.spent.push(t);E({k:'perk',id,t});break}
+ case 'rot':{const t=a.t|0,d=a.d|0;if(!canRot(G,id,t,d))return false;const h=halfOn(G,t,d)?{h:1}:{};rotate(G,t,d);G.rots.push({t,d,by:id,...h});E({k:'rot',t,d,id});break}
  case 'undo':{if(G.phase!='turn'||G.moved||!G.rots.length)return false;const r=G.rots.pop(),d=r.d==2?2:-r.d;rotate(G,r.t,d);E({k:'rot',t:r.t,d,id,undo:1});break}
  case 'move':{if(G.phase!='turn'||!G.rots.length||!canStep(G,id))return false;const n=a.n|0,R=moveReach(G,id);if(!R.ends.has(n))return false;
   /* moving is step by step: walking onto your element stops you there */
@@ -297,7 +305,7 @@ const tryRot=(G,t,d)=>{const H={...G,tiles:G.tiles.slice(),pl:G.pl.map(p=>({...p
 const manh=(a,b)=>{const p=posXZ(a),q=posXZ(b);return(Math.abs(p[0]-q[0])+Math.abs(p[1]-q[1]))/(TS/2)};
 const judge=(H,id,mv,o)=>{const p=H.pl[id],goal=goalNode(H,p),f={...o,fin:p.got>=p.goals.length},D=distField(H,goal),val=n=>n==goal?0:(D[n]<999?D[n]:18+manh(n,goal));
  if(mv<=0)return{sc:val(p.node)+.01,m:-1};const R=reach(H,p.node,mv,f);if(R.ends.has(goal))return{sc:0,m:goal};let sc=val(p.node)+.3,m=-1;for(const n of R.ends.keys()){const v=val(n)+Math.random()*.15;if(v<sc){sc=v;m=n}}return{sc,m}};
-const bestRot=(G,id,mv,o,c180,cRev,second)=>{let best=null;for(let t=0;t<16;t++){if(G.locks.some(l=>l.t==t)||G.rots.some(r=>r.t==t))continue;for(const d of c180?[1,-1,2]:[1,-1]){const ban=!G.arm.rev&&G.last.some(l=>l.t==t&&(l.d==2?d==2:d==-l.d));if(ban&&!cRev)continue;
+const bestRot=(G,id,mv,o,c180,cRev,second)=>{let best=null;for(let t=0;t<16;t++){if(G.locks.some(l=>l.t==t)||G.rots.some(r=>r.t==t))continue;for(const d of c180?[1,-1,2]:[1,-1]){const ban=banned(G,t,d);if(ban&&!cRev)continue;
   const H=tryRot(G,t,d),j=judge(H,id,mv,o),sc=j.sc+(d==2&&!G.arm.r180?.4:0)+(ban?.4:0);if(!best||sc<best.sc)best={sc,rots:[{t,d}],m:j.m,u180:d==2,uRev:ban,H}}}
  if(second&&best&&best.sc>0){const H0=best.H;const s=bestRot({...H0,rots:[{t:best.rots[0].t}],arm:{...H0.arm,r180:best.u180||H0.arm.r180,rev:best.uRev||H0.arm.rev}},id,mv,o,c180&&!best.u180,false,false);if(s&&s.sc<best.sc-1)return{...s,rots:[...best.rots,...s.rots],u180:best.u180||s.u180,uRev:best.uRev,x2:1}}return best};
 const aiPlan=(G,id)=>{const p=G.pl[id],has=t=>p.perks.includes(t),st=[];
@@ -306,7 +314,7 @@ const aiPlan=(G,id)=>{const p=G.pl[id],has=t=>p.perks.includes(t),st=[];
  let pick=null;for(const[o,dbl,perk]of opts){const mv=Math.max(0,base*((G.arm.double||dbl)?2:1)-G.used),f={wall:o.wall||G.arm.wall,border:o.border||G.arm.border},b=bestRot(G,id,mv,f,has(P_180)||G.arm.r180,has(P_REV),has(P_XTILE)&&G.maxRot<2);if(!b)continue;const sc=b.sc+(perk!=null&&b.sc>0?1.6:0);if(!pick||sc<pick.sc)pick={...b,sc,perk}}
  if(!pick)return[...st,{a:'end'}];
  if(pick.perk!=null)st.push({a:'perk',t:pick.perk});if(pick.u180&&!G.arm.r180)st.push({a:'perk',t:P_180});if(pick.uRev&&!G.arm.rev)st.push({a:'perk',t:P_REV});if(pick.x2)st.push({a:'perk',t:P_XTILE});
- for(const r of pick.rots)st.push({a:'rot',t:r.t,d:r.d});
+ for(const r of pick.rots){if(r.d!=2){st.push({a:'rot',t:r.t,d:r.d});continue}const d=undoes(G,r.t,1)?-1:1;st.push({a:'rot',t:r.t,d},{a:'rot',t:r.t,d})}
  if(has(P_LOCK)&&pick.sc>0&&Math.random()<.5){const gt=tileOf(goalNode(pick.H,pick.H.pl[id]));if(gt>=0&&gt<16&&!G.locks.some(l=>l.t==gt))st.push({a:'perk',t:P_LOCK,n:gt})}
  if(pick.m>=0)st.push({a:'move',n:pick.m});st.push(pick.sc>0&&has(P_EXTRA)?{a:'perk',t:P_EXTRA}:{a:'end'});return st};
 const aiCage=(G,id)=>{const p=G.pl[id],tg=cageTargets(G,id);if(!tg.length)return null;const lead=tg.map(n=>[n,Math.max(...onSpot(G,id,n).map(q=>q.got))]).sort((a,b)=>b[1]-a[1])[0],c={a:'cage',n:lead[0]};
@@ -379,13 +387,16 @@ const who=(id,you,them)=>id==view&&G.pl[id].human&&cover<0&&phase=='play'?'You '
 const store=()=>{try{return JSON.parse(localStorage.tupSave||'null')}catch(e){return null}},save=()=>{if(phase!='play'||NET.on)return;try{if(G.win>=0)localStorage.removeItem('tupSave');else localStorage.tupSave=JSON.stringify({g:G})}catch(e){}};
 const play=a=>{audio();if(mine()&&act(view,a)){sel=a.a=='rot'?-1:sel;mode=null;uiDirty=true;return true}snd.no();return false};
 /* what the player is asked to do next */
-const prompt=()=>{const p=cp(),cap=moveCap(G),vr=!!xr;if(mode=='cage'||mode=='rcage')return'Tap a player on the board to cage them. Rivals on the same spot are caged too.';if(mode=='lock')return'Tap the tile you want to lock.';
+const prompt=()=>{const p=cp(),cap=moveCap(G),vr=!!xr;if(mode=='cage')return'Playing your Cage Anyone card. Tap the player to cage; rivals on the same spot are caged too.'+(canCage(G,view)?`\nThis spends the card and keeps your ${G.roll}. To keep the card, cancel and use the ${G.roll} instead.`:'');
+ if(mode=='rcage')return`Caging with your ${G.roll}: no perk card is used.\nTap the player to cage; rivals on the same spot are caged too.`;if(mode=='lock')return'Tap the tile you want to lock.';if(mode=='turn')return sel>=0?'Tap a round arrow to turn it.':G.maxRot>slots(G)?'Tap any tile to turn it, even the one you already turned.':'Tap the tile you turned to turn it the same way again.';
  switch(G.phase){case'roll':return p.cage>=0?'You are caged. Roll a 1 to break out.':vr?'Grab the die and throw it, or press Roll.':'Roll the die: flick it, tap it, or press Roll.';
  case'escape':return`You rolled a ${G.roll}. Play Escape, or sit this turn out.`;
  case'extra':return'Your Extra Turn card lets you go again now, or you can end your turn.';
- case'turn':{const c=canCage(G,view)?(G.roll==1?'\nYou rolled a 1: you may cage a rival instead of moving.':'\nYou rolled a 6: you may cage a rival, then move up to 3.'):'';if(!G.rots.length)return'Turn a tile: tap it, then a round arrow.'+c;
-  return(cap>0?`${G.moved?'Moves left':'Move up to'} ${cap}: tap a glowing spot, or end your turn. Stepping back gives moves back.`:'No moves left. Step back along your path to get moves back, play a perk, or end your turn.')+(G.rots.length<G.maxRot?' You can still turn a second tile.':'')+c}}return''};
-const begun=()=>{sel=-1;mode=null;uiDirty=true;if(phase!='play')return;
+ case'turn':{const c=canCage(G,view)?(G.roll==1?'\nYou rolled a 1: you may cage a rival instead of moving.':'\nYou rolled a 6: you may cage a rival, then move up to 3.'):'';if(!G.rots.length)return'Turn a tile: tap it, then a round arrow.'+(G.arm.r180?' Your 180° card lets you turn it a second time.':'')+c;
+  return(cap>0?`${G.moved?'Moves left':'Move up to'} ${cap}: tap a glowing spot, or end your turn. Stepping back gives moves back.`:'No moves left. Step back along your path to get moves back, play a perk, or end your turn.')+(again()>=0?' You can turn that tile the same way once more.':slots(G)<G.maxRot?' You can still turn another tile, or the same one again.':'')+c}}return''};
+/* the tile the 180° card can turn a second time */
+const again=()=>G.rots.find(r=>halfOn(G,r.t,r.d)&&canRot(G,view,r.t,r.d))?.t??-1;
+const begun=()=>{sel=mine()&&G.phase=='turn'&&!G.moved?again():-1;mode=null;uiDirty=true;if(phase!='play')return;
  if(SH.win>=0){const w=SH.pl[SH.win];say(w.id==view&&w.human?'You reached the finish with every element. You win!':`${w.name} reached the finish with every element and wins.`);if(NET.on&&!NET.host)say(msg+'\nWaiting for the host to start another game.');snd.win();for(let i=0;i<90;i++)parts.push({p:[rnd(-.5,.5),TY+.9+rnd(0,.6),rnd(-.5,.5)],v:[rnd(-.15,.15),-rnd(.15,.35),rnd(-.15,.15)],r:rnd(0,6),c:[...COL,...EL.slice(1).map(e=>e.c)][i%16]});return}
  if(SH.phase=='order'){say((note?note+'\n':'')+'Everyone rolls. Highest goes first.');return}
  const p=SH.pl[SH.turn];if(p.human&&p.id!=view&&locals().length>1&&cover<0&&SH.phase=='roll'&&!SH.rots.length){view=p.id;cover=p.id}
@@ -574,14 +585,18 @@ setEnv(Math.max(0,ENVS.findIndex(e=>{try{return e.k==localStorage.tupScene}catch
    A body sits on every stool but your own, in its pawn's colour; computer players are little robots. They are measured in metres
    from the foot of the stool, facing -z (the board). A body is a chest, a head and two arms bent at the elbow to reach a hand's target. */
 const SKIN=[0xf2c9a4,0x8d5a3a,0xd9a06f,0x5e3b28,0xeab98f,0xb97a4e],HAIR=[0x3a2417,0x14110f,0x7a4a22,0x1d1512,0xc9953f,0x4a2b1a],UA=.27,FA=.25;
-const chestM=mesh(m=>{m.at(S(1,1,.72));m.cyl(0,.45,0,.155,.14,.1,16,0x33404d).cyl(0,.53,0,.142,.178,.3,18,0,4).ball(0,.83,0,.178,.085,.17,0,4,18,8);m.at();for(const q of[-1,1]){m.ball(q*.18,.845,0,.062,.06,.062,0,4,12,8);const H=[q*.085,.5,-.02],K=[q*.1,.5,-.33],A=[q*.1,.07,-.29],l=(a,b,r,s,c)=>{const d=sub(b,a);m.at(T(...a),alignY(d)).cyl(0,0,0,r,s,Math.hypot(...d),12,c).at()};l(H,K,.078,.06,0x33404d);m.ball(...K,.06,.06,.06,0x33404d,0,10,7);l(K,A,.055,.042,0x33404d);m.ball(q*.1,.045,-.34,.048,.045,.105,0x5a3a28,0,10,6)}});
+const chestM=mesh(m=>{m.at(S(1,1,.72));m.cyl(0,.45,0,.155,.14,.1,16,0x33404d).cyl(0,.53,0,.142,.178,.3,18,0,4).ball(0,.83,0,.178,.085,.17,0,4,18,8);m.at();for(const q of[-1,1])m.ball(q*.18,.845,0,.062,.06,.062,0,4,12,8)}),legsM=mesh(m=>{m.at(S(1,1,.72)).cyl(0,.44,0,.15,.156,.1,16,0x33404d).at();for(const q of[-1,1]){const H=[q*.085,.5,-.02],K=[q*.1,.5,-.33],A=[q*.1,.07,-.29],l=(a,b,r,s,c)=>{const d=sub(b,a);m.at(T(...a),alignY(d)).cyl(0,0,0,r,s,Math.hypot(...d),12,c).at()};l(H,K,.078,.06,0x33404d);m.ball(...K,.06,.06,.06,0x33404d,0,10,7);l(K,A,.055,.042,0x33404d);m.ball(q*.1,.045,-.34,.048,.045,.105,0x5a3a28,0,10,6)}});
 const headMs=SKIN.map((k,i)=>mesh(m=>{const h=HAIR[i];m.cyl(0,-.03,0,.05,.045,.1,12,k).ball(0,.17,0,.092,.115,.1,k,0,18,12).ball(0,.155,-.1,.014,.017,.016,k,0,8,6);for(const q of[-1,1]){m.ball(q*.092,.165,.005,.014,.026,.02,k,0,8,6).ball(q*.036,.185,-.088,.0155,.017,.011,0xffffff,1,10,7).ball(q*.036,.185,-.096,.0085,.0105,.007,0x1b1714,1,8,6);m.at(T(q*.036,.212,-.093),RZ(q*-.12)).cbox(0,0,0,.034,.007,.008,0,h).at()}
   m.at(T(0,.128,-.088),RX(.25),RZ(Math.PI)).torus(.026,.0042,0x9c4038,0,9,5,.5).at();
   m.ball(0,.205,.018,.1,.1,.1,h,0,18,9);if(i%3==0)m.ball(0,.13,.06,.1,.13,.065,h,0,14,9);if(i%3==1)m.ball(0,.31,.03,.045,.042,.045,h,0,12,8);if(i==2||i==5)m.ball(0,.095,-.052,.07,.055,.05,h,0,14,8);if(i==4){m.ball(0,.2,.11,.035,.035,.035,h,0,10,7).ball(0,.11,.135,.03,.09,.03,h,0,10,8)}}));
 const botM=mesh(m=>{m.cyl(0,-.03,0,.035,.035,.09,12,0x59656e,1).cbox(0,.165,0,.2,.19,.18,.03,0,5).cbox(0,.17,-.09,.16,.105,.012,.004,0x16222a,1).cyl(0,.255,0,.007,.007,.07,8,0x59656e,1).ball(0,.335,0,.02,.02,.02,0xffd27a,6,10,7);for(const q of[-1,1])m.ball(q*.038,.18,-.097,.017,.022,.006,0x7fe6ff,6,12,8).cbox(q*.107,.165,0,.02,.07,.07,.006,0x59656e,1);m.cbox(0,.138,-.098,.05,.008,.004,0,0x7fe6ff,6)});
-const upperM=mesh(m=>m.cyl(0,0,0,.052,.043,UA,12,0,4).ball(0,UA,0,.043,.043,.043,0,4,12,8)),foreOf=c=>mesh(m=>m.cyl(0,0,0,.042,.034,FA-.055,12,0,4).ball(0,FA-.015,0,.031,.05,.022,c,0,12,8).ball(.026,FA-.035,-.008,.011,.026,.011,c,0,8,6)),foreMs=SKIN.map(foreOf),foreBot=foreOf(0x7c8a94);
+const upperM=mesh(m=>m.cyl(0,0,0,.052,.043,UA,12,0,4).ball(0,UA,0,.043,.043,.043,0,4,12,8)),WA=FA-.055,foreM=mesh(m=>m.cyl(0,0,0,.042,.034,WA,12,0,4)),
+/* a hand: fingers along +y, thumb on +x, palm to +z (a real left hand is mirrored), the wrist 4 cm below its middle. Resting open, pointing, or closed */
+ handOf=(c,k)=>mesh(m=>{m.ball(0,-.036,0,.024,.024,.022,c,0,10,7);if(!k)return m.ball(0,0,0,.031,.05,.022,c,0,12,8).ball(.026,-.02,-.008,.011,.026,.011,c,0,8,6);
+  m.ball(0,-.002,0,.031,.036,.021,c,0,12,8);for(let i=0;i<4;i++){const x=.021-i*.014;if(!i&&k==1){m.ball(x,.032,0,.0085,.03,.0085,c,0,8,6).ball(x,.058,0,.0075,.018,.0075,c,0,8,6);continue}m.ball(x,.026,.006,.0085,.013,.013,c,0,8,6).ball(x,.016,.022,.008,.015,.01,c,0,8,6)}m.at(T(.03,.004,.012),RZ(k==1?-.25:.35)).ball(0,0,0,.0095,.026,.0095,c,0,8,6).at()}),
+ handMs=[...SKIN,0x7c8a94].map(c=>[0,1,2].map(k=>handOf(c,k)));
 const beanieM=mesh(m=>m.ball(0,.225,.008,.108,.1,.11,0,4,18,9).cyl(0,.2,.008,.112,.11,.035,18,0xf4f6f8).ball(0,.335,.008,.027,.027,.027,0xf4f6f8,0,10,7)),strawM=mesh(m=>m.cyl(0,.235,.005,.175,.172,.012,22,0xe6c988).cyl(0,.24,.005,.106,.085,.08,18,0xe6c988).cyl(0,.247,.005,.109,.105,.024,18,0,4));
-let TAGS=new Map;const tagT=(t,c)=>{const k=t+c;let x=TAGS.get(k);if(!x){if(TAGS.size>40)TAGS=new Map;const g=canvasX(320,64);g.fillStyle='#10232bd9';rr(g,0,0,320,64,30);g.fillStyle=css(COL[c]);fit(g,FB,t,30,240);const x0=160-(g.measureText(t).width+42)/2;g.beginPath();g.arc(x0+15,32,15,0,TAU);g.fill();g.lineWidth=3;g.strokeStyle='#ffffffb0';g.stroke();g.fillStyle='#fff';g.textAlign='left';g.textBaseline='middle';g.fillText(t,x0+42,34);TAGS.set(k,x=tex(g.canvas))}return x};
+let TAGS=new Map;const tagT=(t,c,talk)=>{const k=t+c+(talk?'!':'');let x=TAGS.get(k);if(!x){if(TAGS.size>40)TAGS=new Map;const g=canvasX(320,64);g.fillStyle='#10232bd9';rr(g,0,0,320,64,30);if(talk){g.strokeStyle='#7be08a';g.lineWidth=7;g.beginPath();g.roundRect(4,4,312,56,27);g.stroke()}g.fillStyle=css(COL[c]);fit(g,FB,t,30,240);const x0=160-(g.measureText(t).width+42)/2;g.beginPath();g.arc(x0+15,32,15,0,TAU);g.fill();g.lineWidth=3;g.strokeStyle='#ffffffb0';g.stroke();g.fillStyle='#fff';g.textAlign='left';g.textBaseline='middle';g.fillText(t,x0+42,34);TAGS.set(k,x=tex(g.canvas))}return x};
 const BODY=[],angTo=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
 /* only in the headset: a screen looks down from above, where they would just be headless shoulders in the way. Only the forearms cast a
    shadow, so nobody darkens the board */
@@ -590,18 +605,25 @@ const bodies=(d,gq,ev)=>{if(phase!='play'||!xr)return;const N=SH.pl.length,ca=Ma
   /* never your own, nor one that you are sitting in or looking through after moving round the table */
   if(i==view||cr>.5&&Math.abs(angTo(ca,a))<.5)return;
   const B=M(S(1/KM),RY(a),T(0,0,.7)),toL=P=>{const q=md(RY(-a),mul(P,KM));return[q[0],q[1],q[2]-.7]},turn=SH.turn==i&&SH.phase!='order'&&SH.win<0,off=isAway(p),won=SH.win==i,caged=p.cage>=0,bot=!p.human,t=clock+i*2.3;
-  const b=BODY[i]||(BODY[i]={y:0,p:-.4,l:.08,h:[[-.2,.77,-.24],[.2,.77,-.24]]}),lean=off?.3:won?-.06:turn?.16:caged?.18:.07+.03*Math.sin(t*.31);b.l=mix(b.l,lean,f);
-  const br=Math.sin(t*1.5)*.004,Lm=M(T(0,.48+br,0),RX(-b.l),T(0,-.48,0)),neck=mp(Lm,[0,.93,0]);
+  const ps=poseOf(p),b=BODY[i]||(BODY[i]={w:0,y:0,p:-.4,l:.08,h:[[-.2,.77,-.24],[.2,.77,-.24]]}),lean=off?.3:won?-.06:turn?.16:caged?.18:.07+.03*Math.sin(t*.31);b.l=mix(b.l,lean,f);
+  const br=Math.sin(t*1.5)*.004;let Lm=M(T(0,.48+br,0),RX(-b.l),T(0,-.48,0)),neck=mp(Lm,[0,.93,0]),slip=[0,0,0];
+  /* a player in VR moves their own body: b.r follows the poses that come in, and b.w slides between that and the acted one. The neck hangs
+     from the eyes; the chest leans, turns a little and stretches from the hips to meet it, and slides along only when it has to */
+  b.w=clamp(b.w+(ps?1:-1)*DT*2.5,0,1);const fr=1-Math.exp(-DT*18);if(ps){const o=b.w>.05&&b.r,go=(a,z)=>!z?null:!a?z:{p:mix3(a.p,z.p,fr),q:qmix(a.q,z.q,fr),f:z.f};b.r={h:go(o?.h,ps.h),l:go(o?.l,ps.l),r:go(o?.r,ps.r)}}
+  const R=b.w&&b.r,wt=ease(b.w);if(R){const eye=M(T(...R.h.p),qm(R.h.q)),hip=[0,.48+br,0];neck=mix3(neck,mp(eye,[0,-.185,.09]),wt);const d=sub(neck,hip),k=clamp(Math.hypot(...d)/.45,.85,1.2),u=norm([d[0],Math.max(d[1],.12),d[2]]);slip=sub(neck,add(hip,mul(u,.45*k)));Lm=M(T(...add(hip,slip)),alignY(u),RY(clamp(Math.atan2(eye[8],eye[10]),-1.2,1.2)*.35*wt),S(1,k,1),T(0,-.48,0))}
   /* where to look: the die or pawn that is moving, else the board, whoever's turn it is, and now and then you */
   const roll=dice.some(D=>!D.rest),k=(clock/3.7+i*1.37|0)%4,mv=ev?.k=='move'?pos(ev.path[ev.path.length-1]):null,seat=j=>{const q=(view-j)*TAU/N;return[Math.sin(q)*.7/KM,1.12/KM,Math.cos(q)*.7/KM]};
   const P=off?null:roll?dice[0].p:mv?mv:turn?pos(p.node):k==0&&SH.turn!=i&&SH.turn!=view?seat(SH.turn):k==1?camE:[Math.sin(t*.4)*.25,TY,Math.cos(t*.27)*.25],q=P?sub(toL(P),[neck[0],neck[1]+.17,neck[2]]):[0,-.9,-.6];
   b.y=mix(b.y,clamp(Math.atan2(-q[0],-q[2]),-1.15,1.15),f*.7);b.p=mix(b.p,clamp(Math.atan2(q[1],Math.hypot(q[0],q[2])),-.8,.45),f*.7);
   /* hands rest on the table's edge; the right one reaches for the die or the pawn on its turn; both go up for a win */
   const want=won?[-1,1].map(s=>[s*.3,1.32+.05*Math.sin(clock*7+s),-.1]):off?[[-.12,.55,-.2],[.12,.55,-.2]]:[[-.19,.772+br,-.235],turn&&roll?[.1,.93,-.36]:turn&&mv?add(toL(mv),[0,.14,.05]):turn?[.13+.03*Math.sin(t),.8+.012*Math.sin(t*2.1),-.31]:[.19,.772+br,-.235+.01*Math.sin(t*.7)]];
-  const hue=COL[p.c];d(chestM,M(B,Lm),hue,false);const Hm=M(B,T(...neck),RY(b.y),RX(b.p));d(bot?botM:headMs[i%6],Hm,hue,false);if(!bot&&ENV.k=='snow')d(beanieM,Hm,hue,false);if(!bot&&ENV.k=='beach')d(strawM,Hm,hue,false);
-  [-1,1].forEach((s,j)=>{b.h[j]=add(b.h[j],mul(sub(want[j],b.h[j]),f));const A=mp(Lm,[s*.19,.845,0]);let v=sub(b.h[j],A),L=Math.hypot(...v);const u=norm(v);L=clamp(L,.08,UA+FA-.005);const x=(UA*UA-FA*FA+L*L)/(2*L),h=Math.sqrt(Math.max(0,UA*UA-x*x)),n=[s*.7,-1,.35],o=norm(sub(n,mul(u,dot(n,u)))),E=add(add(A,mul(u,x)),mul(o,h)),W=add(A,mul(u,L));
-   d(upperM,M(B,T(...A),alignY(sub(E,A))),hue,false);d(bot?foreBot:foreMs[i%6],M(B,T(...E),alignY(sub(W,E))),hue)});
-  {const w=mp(B,[neck[0],neck[1]+(bot?.4:.365),neck[2]]);gq(M(T(...w),RY(Math.atan2(camE[0]-w[0],camE[2]-w[2])),S(.25/KM,.05/KM,1)),tagT(p.name+(off?' · reconnecting':bot?' (Computer)':''),p.c),[1,1,1,1])}})};
+  const hue=COL[p.c];d(chestM,M(B,Lm),hue,false);d(legsM,M(B,T(...slip)),hue,false);const look=M(RY(b.y),RX(b.p)),Hm=M(B,T(...neck),R?qm(qmix(mq(look),R.h.q,wt)):look);d(bot?botM:headMs[i%6],Hm,hue,false);if(!bot&&ENV.k=='snow')d(beanieM,Hm,hue,false);if(!bot&&ENV.k=='beach')d(strawM,Hm,hue,false);
+  [-1,1].forEach((s,j)=>{b.h[j]=add(b.h[j],mul(sub(want[j],b.h[j]),f));const A=mp(Lm,[s*.19,.845,0]),g=R&&(s<0?R.l:R.r);
+   /* the arm ends at the wrist. In a real hand's grip space y runs up the arm and -z to the thumb; a long reach stretches the arm a little */
+   const acted=add(b.h[j],mul(norm(sub(b.h[j],A)),-.055)),Q=g&&qm(g.q),to=g?mix3(acted,mp(M(T(...g.p),Q),[0,.05,0]),wt):acted;let v=sub(to,A),L=Math.hypot(...v);const u=norm(v),z=g?clamp(L/(UA+WA-.005),1,1.3):1,a1=UA*z,a2=WA*z;L=clamp(L,.09,a1+a2-.004);const x=(a1*a1-a2*a2+L*L)/(2*L),h=Math.sqrt(Math.max(0,a1*a1-x*x)),n=[s*.7,-1,.35],o=norm(sub(n,mul(u,dot(n,u)))),E=add(add(A,mul(u,x)),mul(o,h)),W=add(A,mul(u,L));
+   d(upperM,M(B,T(...A),alignY(sub(E,A)),S(1,z,1)),hue,false);const arm=alignY(sub(W,E));d(foreM,M(B,T(...E),arm,S(1,z,1)),hue);
+   const grip=Q&&[...mul(Q.slice(8,11),-1),0,...mul(Q.slice(4,7),-1),0,...mul(Q.slice(0,3),-1),0,0,0,0,1];d(handMs[bot?6:i%6][g&&wt>.5?g.f?2:1:0],M(B,T(...W),grip?qm(qmix(mq(arm),mq(grip),wt)):arm,T(0,.04,0),S(1,1,g&&s<0?-1:1)),hue)});
+  {const w=mp(B,[neck[0],neck[1]+(bot?.4:.365),neck[2]]);gq(M(T(...w),RY(Math.atan2(camE[0]-w[0],camE[2]-w[2])),S(.25/KM,.05/KM,1)),tagT(p.name+(off?' · reconnecting':bot?' (Computer)':''),p.c,voTalks(p)),[1,1,1,1])}})};
 
 /* ===== flat pictures: element icons, arrows, rings, labels ===== */
 const ICONS=[];
@@ -615,8 +637,8 @@ const drawIcon=(c,el,R)=>{c.save();c.translate(R,R);c.scale(R/128,R/128);const c
 for(let e=1;e<=5;e++){const c=canvas(256,256);drawIcon(c,e,128);ICONS[e]={c:c.canvas,t:tex(c.canvas)}}
 const ringT=(()=>{const c=canvas(128,128);c.strokeStyle='#fff';c.lineWidth=12;c.beginPath();c.arc(64,64,50,0,TAU);c.stroke();c.fillStyle='#ffffff55';c.beginPath();c.arc(64,64,44,0,TAU);c.fill();return tex(c.canvas)})();
 const boxT=(()=>{const c=canvas(128,128);c.strokeStyle='#fff';c.lineWidth=9;c.beginPath();c.roundRect(7,7,114,114,18);c.stroke();c.fillStyle='#ffffff22';rr(c,10,10,108,108,16);return tex(c.canvas)})();
-const arrowT=k=>{const c=canvas(128,128);c.fillStyle='#ff5b3a';c.beginPath();c.arc(64,64,58,0,TAU);c.fill();c.lineWidth=7;c.strokeStyle='#fff';c.stroke();c.translate(64,64);if(k==2){c.fillStyle='#fff';c.font=FD(40);c.textAlign='center';c.textBaseline='middle';c.fillText('180°',0,3)}else{if(k<0)c.scale(-1,1);c.lineWidth=11;c.lineCap='round';c.beginPath();c.arc(0,0,30,-Math.PI*.85,Math.PI*.45);c.stroke();const a=Math.PI*.45,x=Math.cos(a)*30,y=Math.sin(a)*30,tx=-Math.sin(a),ty=Math.cos(a);c.fillStyle='#fff';c.beginPath();c.moveTo(x+tx*18,y+ty*18);c.lineTo(x-ty*17-tx*4,y+tx*17-ty*4);c.lineTo(x+ty*17-tx*4,y-tx*17-ty*4);c.fill()}return tex(c.canvas)};
-const ARW={'1':arrowT(1),'-1':arrowT(-1),'2':arrowT(2)};
+const arrowT=k=>{const c=canvas(128,128);c.fillStyle='#ff5b3a';c.beginPath();c.arc(64,64,58,0,TAU);c.fill();c.lineWidth=7;c.strokeStyle='#fff';c.stroke();c.translate(64,64);{if(k<0)c.scale(-1,1);c.lineWidth=11;c.lineCap='round';c.beginPath();c.arc(0,0,30,-Math.PI*.85,Math.PI*.45);c.stroke();const a=Math.PI*.45,x=Math.cos(a)*30,y=Math.sin(a)*30,tx=-Math.sin(a),ty=Math.cos(a);c.fillStyle='#fff';c.beginPath();c.moveTo(x+tx*18,y+ty*18);c.lineTo(x-ty*17-tx*4,y+tx*17-ty*4);c.lineTo(x+ty*17-tx*4,y-tx*17-ty*4);c.fill()}return tex(c.canvas)};
+const ARW={'1':arrowT(1),'-1':arrowT(-1)};
 const label=(t,col)=>{const c=canvasX(256,64);c.fillStyle=col;c.font=FD(44);c.textAlign='center';c.textBaseline='middle';c.fillText(t,128,34);return tex(c.canvas)};
 let LBL={};const mkLabels=()=>{LBL={s:label('START','#ffd9cf'),f:label('FINISH','#ffe7a8')}};mkLabels();
 
@@ -659,11 +681,14 @@ const acts=()=>{if(phase!='play'||!SH)return[];const o=[];
  if(SH.win>=0&&idle()&&NET.on)return[...(NET.host?[['Play again',netAgain]]:[]),['Menu',toMenu,1]];
  if(SH.win>=0&&idle())return[['Play again',()=>start(G.pl.map(({name,human,c})=>({name,human,c})))],['Menu',toMenu,1]];
  if(!mine())return o;
- if(mode)return[['Cancel',()=>{mode=null;begun()},1]];
+ const turns=()=>sel<0?[]:[-1,1].filter(d=>canRot(G,view,sel,d)).map(d=>[d<0?'Turn left':'Turn right',()=>play({a:'rot',t:sel,d})]);
+ if(mode)return[...(mode=='turn'?turns():[]),[mode=='turn'?'Back':'Cancel',()=>{mode=null;begun()},1]];
  switch(G.phase){case'roll':if(!rolling())o.push(['Roll',()=>humanRoll()]);break;
   case'escape':o.push(['Play Escape',()=>play({a:'escape',use:1})],['Sit this turn out',()=>play({a:'escape',use:0}),1]);break;
   case'extra':o.push(['Play Extra Turn',()=>play({a:'extra',use:1})],['End turn',()=>play({a:'extra',use:0}),1]);break;
-  case'turn':if(canCage(G,view))o.push([G.roll==1?'Cage a player':'Cage a player, then 3 moves',()=>{mode='rcage';begun0()}]);if(sel>=0){for(const d of[-1,1,2])if(canRot(G,view,sel,d))o.push([d==2?'Turn 180°':d<0?'Turn left':'Turn right',()=>play({a:'rot',t:sel,d})]);}
+  case'turn':if(canCage(G,view))o.push([G.roll==1?'Use the 1 to cage':'Use the 6: cage, then 3 moves',()=>{mode='rcage';begun0()}]);o.push(...turns());
+   /* once there are spots to walk to, a tap on a tile means walk: this makes it mean turn */
+   if(G.rots.length&&sel<0&&anyTurn(G,view))o.push(['Turn a tile',()=>{mode='turn';begun0()}]);
    if(G.rots.length&&!G.moved)o.push(['Undo turn',()=>play({a:'undo'}),1]);if(G.rots.length)o.push(['End turn',()=>play({a:'end'}),1]);break}
  return o};
 const begun0=()=>{say(prompt());uiDirty=true};
@@ -673,9 +698,9 @@ const usePerk=t=>{audio();if(!mine()||!usable(G,view,t))return snd.no();if(t==P_
 let sig='',hsig='';
 const goalOf=()=>{const p=SH.pl[view];if(!p||!p.human||cover>=0)return null;if(p.got>=p.goals.length)return[5,'Head for','the Finish'];return[p.goals[p.got],`Element ${p.got+1} of ${p.goals.length}`,EL[p.goals[p.got]].n]};
 const perksOf=p=>`${p.perks.length} perk${p.perks.length==1?'':'s'}`,stateOf=p=>isAway(p)?'reconnecting':p.cage>=0?'caged':p.node==FINISH?'home':'';
-const ui=()=>{uiDirty=false;if(phase!='play')return;
+const ui=()=>{uiDirty=false;if(phase!='play')return;voLabels();
  $('seats').replaceChildren(...SH.pl.map(p=>{const d=document.createElement('div'),i=document.createElement('i'),n=document.createElement('span'),e=document.createElement('em'),s=document.createElement('small');i.style.background=css(COL[p.c]);n.textContent=nameOf(p);
-  for(let k=0;k<p.goals.length;k++){const x=document.createElement('s');if(k<p.got){x.style.background=css(EL[p.goals[k]].c);x.title=EL[p.goals[k]].n}e.append(x)}const q=document.createElement('small');q.innerHTML=`${p.got}/${p.goals.length}<span class="lg"> elements</span>`;s.textContent=perksOf(p);s.className='pk';d.append(i,n,e,q,s);const w=stateOf(p);if(w){const t=document.createElement('small');t.className='st';t.textContent=w;d.append(t)}if(p.id==SH.turn&&SH.phase!='order')d.className='on';return d}));
+  for(let k=0;k<p.goals.length;k++){const x=document.createElement('s');if(k<p.got){x.style.background=css(EL[p.goals[k]].c);x.title=EL[p.goals[k]].n}e.append(x)}const q=document.createElement('small');q.innerHTML=`${p.got}/${p.goals.length}<span class="lg"> elements</span>`;s.textContent=perksOf(p);s.className='pk';d.append(i,n,e,q,s);const w=stateOf(p);if(w){const t=document.createElement('small');t.className='st';t.textContent=w;d.append(t)}const v=voOf(p);if(v){const b=document.createElement('button');b.type='button';b.className='vm'+(VO.loud.has(v.peer)?' talk':'');b.dataset.vp=v.peer;b.innerHTML=voSvg(v.icon,v.cut);b.title=v.tip;b.setAttribute('aria-label',v.tip);b.disabled=!v.click;b.onclick=v.click;if(v.wait)b.style.opacity=.5;d.append(b)}if(p.id==SH.turn&&SH.phase!='order')d.className='on';return d}));
  const g=goalOf();$('goal').hidden=!g;if(g){const c=$('gi').getContext('2d');c.clearRect(0,0,128,128);c.drawImage(ICONS[g[0]].c,0,0,128,128);$('gk').textContent=g[1];$('gn').textContent=g[2]}
  $('say').textContent=msg;const o=acts(),s=o.map(q=>q[0]).join('|');if(s!=sig){sig=s;$('acts').replaceChildren(...o.map(q=>{const e=document.createElement('button');e.textContent=q[0];if(q[2])e.className='q';e.onclick=()=>{q[1]();uiDirty=true};return e}))}
  const p=SH.pl[view],show=p&&p.human&&cover<0,hs=show?p.perks.join()+'|'+p.perks.map(t=>usable(G,view,t)&&mine()&&!mode?1:0).join(''):'';if(hs!=hsig){hsig=hs;$('hand').replaceChildren(...(show?p.perks:[]).map(t=>{const d=document.createElement('div'),b=document.createElement('b'),x=document.createElement('span');d.style.borderTopColor=css(PERK[t][2]);b.textContent=PERK[t][0];x.textContent=PERK[t][1];d.append(b,x);if(usable(G,view,t)&&mine()&&!mode){const u=document.createElement('button');u.textContent='Play';u.onclick=()=>{usePerk(t);uiDirty=true};d.append(u)}return d}))}
@@ -683,7 +708,7 @@ const ui=()=>{uiDirty=false;if(phase!='play')return;
 
 /* ===== pointing at the board ===== */
 let camR=[1,0,0],camE=[0,1,1];
-const handles=()=>{if(!mine()||G.phase!='turn'||sel<0)return[];const c=tileC(sel),o=[];for(const d of[-1,1,2]){if(!canRot(G,view,sel,d))continue;const p=d==2?add(c,[0,.075,0]):add(add(c,mul(camR,d*TS*.6)),[0,.05,0]);o.push({d,p})}return o};
+const handles=()=>{if(!mine()||G.phase!='turn'||sel<0)return[];const c=tileC(sel),o=[];for(const d of[-1,1])if(canRot(G,view,sel,d))o.push({d,p:add(add(c,mul(camR,d*TS*.6)),[0,.05,0])});return o};
 const pick=(o,d)=>{const r={};for(const h of handles()){const t=dot(sub(h.p,o),d),q=add(o,mul(d,t));if(t>0&&Math.hypot(...sub(q,h.p))<.034){r.handle=h.d;r.t=t;return r}}
  for(const D of dice){const t=dot(sub(D.p,o),d),q=add(o,mul(d,t));if(t>0&&Math.hypot(...sub(q,D.p))<DH*2.4){r.die=1;r.t=t;return r}}
  const t=(BY-o[1])/d[1];if(!(t>0))return null;const x=o[0]+d[0]*t,z=o[2]+d[2]*t;r.t=t;r.p=[x,BY,z];
@@ -697,7 +722,8 @@ const click=h=>{audio();if(!h||!mine())return;
  if(mode=='lock'){if(h.tile>=0&&!G.locks.some(l=>l.t==h.tile))play({a:'perk',t:P_LOCK,n:h.tile});else snd.no();return}
  if(G.phase!='turn')return;if(h.handle!=null&&sel>=0){play({a:'rot',t:sel,d:h.handle});return}
  const P=paths();if(P&&h.n!=null&&P.ends.has(h.n)){play({a:'move',n:h.n});return}
- if(h.tile>=0&&G.rots.length<G.maxRot){if(G.locks.some(l=>l.t==h.tile)){snd.no();say('That tile is locked.');return}if(G.rots.some(r=>r.t==h.tile)){snd.no();say('Pick a different tile for your second turn.');return}sel=sel==h.tile?-1:h.tile;snd.pick();uiDirty=true;return}
+ if(h.tile>=0&&anyTurn(G,view)){if(canTurn(G,view,h.tile)){sel=sel==h.tile?-1:h.tile;snd.pick();if(mode)say(prompt());uiDirty=true;return}
+  if(G.locks.some(l=>l.t==h.tile)){snd.no();say('That tile is locked.');return}if(mode=='turn'){snd.no();say('The 180° card turns the same tile again, the same way.');return}}
  if(P&&h.n!=null){snd.no();say(`No open path there within ${moveCap(G)} moves.`)}};
 
 /* ===== flat camera ===== */
@@ -715,7 +741,7 @@ const rel=e=>{if(!ptr.delete(e.pointerId))return;if(phase!='play'||xr||e.type!='
  if(moved<7)click(pick(...flatRay(e)))};
 cv.addEventListener('pointerup',rel);cv.addEventListener('pointercancel',rel);cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('wheel',e=>{e.preventDefault();look.z=clamp(look.z+e.deltaY*.0008,-.8,.6)},{passive:false});
-addEventListener('keydown',e=>{if(phase!='play'||/INPUT|SELECT/.test(e.target.tagName))return;const k=e.key.toLowerCase();if(k=='t')camToggle();if((k=='q'||k=='e')&&sel>=0&&mine())play({a:'rot',t:sel,d:k=='q'?-1:1});if(e.code=='Space'&&e.target.tagName!='BUTTON'){e.preventDefault();if(canRoll())humanRoll()}if(e.key=='Escape'&&(mode||sel>=0)){mode=null;sel=-1;begun()}});
+addEventListener('keydown',e=>{if(phase!='play'||/INPUT|SELECT/.test(e.target.tagName))return;const k=e.key.toLowerCase();if(k=='t')camToggle();if(k=='m'&&!e.repeat&&VO.on)voMute();if((k=='q'||k=='e')&&sel>=0&&mine())play({a:'rot',t:sel,d:k=='q'?-1:1});if(e.code=='Space'&&e.target.tagName!='BUTTON'){e.preventDefault();if(canRoll())humanRoll()}if(e.key=='Escape'&&(mode||sel>=0)){mode=null;sel=-1;begun()}});
 const camToggle=()=>{camTop=!camTop;look.x=0;$('bcam').textContent=camTop?'Table view':'Top view'};
 /* the settings list: opens from its button; a tap anywhere else or Escape closes it, and so does anything that changes the view */
 const setOpen=o=>{$('setp').hidden=!o;$('bset').setAttribute('aria-expanded',o)};$('bset').onclick=()=>setOpen($('setp').hidden);
@@ -761,13 +787,15 @@ const relayHub=()=>{const me='p'+rid(11),rooms=new Map;let links=[];
   const snap=()=>[meP(),...[...others.values()].map(o=>o.p)];
   const fire=(j,l,u)=>{const ps=snap();for(const f of subs.slice())setTimeout(()=>alive&&f({peers:ps,joined:j,left:l,updated:u}),0)};
   const R={name,
-   got:v=>{if(!alive)return;const f=String(v.f||'').slice(0,24);if(!f||f==me)return;const o=others.get(f);
+   got:v=>{if(!alive)return;const f=String(v.f||'').slice(0,24);if(!f||f==me)return;if(v.to){if(v.to===me&&v.v&&typeof v.v=='object')R.onSend?.(f,v.v);return}const o=others.get(f);
     if(v.bye){if(o){others.delete(f);fire([],[o.p],[])}return}
     if(v.want===me)return full();
     if(v.hello)full();
     if(typeof v.s!='number')return;
     if(v.p&&typeof v.p=='object'){if(o&&v.s<=o.s){o.t=Date.now();return}const p=Object.freeze({peer:f,by:null,isMe:false,sameTab:false,kind:'viewer',guest:false,presence:Object.freeze(v.p),updatedAt:Date.now()});others.set(f,{p,s:v.s,t:Date.now()});fire(o?[]:[p],[],o?[p]:[]);return}
     if(!o||v.s>o.s)pub({want:f});else o.t=Date.now()},
+   /* to one page only, not kept: it may get lost, or arrive once from each relay */
+   send:(to,v)=>pub({to,v}),onSend:null,
    hello:()=>pub({hello:1,s:seq,p:pres}),
    presence:async patch=>{if(!alive)return;const n={...pres};for(const k in patch){if(patch[k]===null)delete n[k];else n[k]=JSON.parse(JSON.stringify(patch[k]))}pres=Object.freeze(n);seq++;if(!tm)tm=setTimeout(()=>{tm=0;full()},40);fire([],[],[meP()])},
    peers:snap,onPeers:f=>{subs.push(f);setTimeout(()=>alive&&f({peers:snap(),joined:snap(),left:[],updated:[]}),0);return()=>{subs=subs.filter(x=>x!=f)}},
@@ -913,9 +941,115 @@ const netJoin=async code=>{if(!LOBBY||NET.on||!/^[a-z0-9]{1,12}$/.test(code))ret
  netReset();Object.assign(NET,{on:true,host:false,code,room,back:lastGame()==code});netSay('');const gen=NET.gen;
  room.presence({j:code,nm:clean($('n0').value)||'Guest',u:UID}).catch(()=>{});room.onPeers(netPeers,()=>netEnd('The connection to online play was lost.'));netMenu();
  setTimeout(()=>{if(NET.on&&NET.gen==gen&&!NET.hostPeer)netEnd('That game has closed.')},9000)};
-const netLeave=()=>{if(!NET.on)return;const r=NET.room,was=NET.host;netReset();r?.leave().catch(()=>{});if(was)LOBBY?.presence({gm:null}).catch(()=>{});netMenu()};
+const netLeave=()=>{if(!NET.on)return;voLeave();VO.who.clear();VO.sig='';poseOff();const r=NET.room,was=NET.host;netReset();r?.leave().catch(()=>{});if(was)LOBBY?.presence({gm:null}).catch(()=>{});netMenu()};
 const netEnd=t=>{const p=phase=='play';netLeave();if(p)toMenu();netSay(t)};
-const netPump=()=>{if(!NET.on)return;if(NET.host)hostPump();else guestPump()};
+const netPump=()=>{if(!NET.on)return;voPump();if(NET.host)hostPump();else guestPump()};
+/* ===== direct connections between players =====
+   Voices and body movements go straight from player to player (WebRTC); the game's relays only carry the introductions. Of two players the
+   one with the lower id calls, and the call is sent again until it is answered, as the relays may lose a message.
+   o: tag marks its messages; on() says whether we take part; who lists the players who do, by peer, with s naming their visit;
+   made(L) sees each new connection, call(L) and take(L) fill it in at the calling and the answering end. */
+const ICE=window.TUP_ICE||[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}];
+const voCan=()=>NET.on&&!!NET.room?.send&&typeof RTCPeerConnection=='function';
+const seatPeer=s=>!s?'':s.k=='h'?(NET.host?NET.me:NET.hostPeer):s.k=='p'?s.p:'',voSeated=p=>!!p&&NET.seats.some(s=>seatPeer(s)==p);
+const peerNet=o=>{const links=new Map,tries=new Map,up=L=>L?.pc.connectionState=='connected';
+ const drop=L=>{L.dead=true;if(links.get(L.peer)==L)links.delete(L.peer);try{L.pc.close()}catch(e){}o.gone?.(L)};
+ const fail=L=>{if(L.dead)return;const n=(tries.get(L.peer)?.n||0)+1;tries.set(L.peer,{n,t:Date.now()+Math.min(30000,1500*n)});drop(L);o.news?.()};
+ const link=(peer,s,id)=>{const pc=new RTCPeerConnection({iceServers:ICE}),L={peer,s,id,pc,born:Date.now(),good:0,sent:0,out:null,dead:false};links.set(peer,L);pc.onconnectionstatechange=()=>o.news?.();o.made?.(L);return L};
+ const send=L=>{L.sent=Date.now();NET.room?.send?.(L.peer,L.out)};
+ /* the description goes out once, with every route in it: one message instead of many that might get lost */
+ const ready=async(L,k)=>{await L.pc.setLocalDescription();if(L.pc.iceGatheringState!='complete')await new Promise(r=>{const t=setTimeout(r,2500);L.pc.addEventListener('icegatheringstatechange',()=>{if(L.pc.iceGatheringState=='complete'){clearTimeout(t);r()}})});if(L.dead)return;L.out={t:o.tag,k,i:L.id,d:L.pc.localDescription.sdp};send(L)};
+ const call=async(peer,s)=>{const L=link(peer,s,rid(8));L.caller=true;try{await o.call(L);await ready(L,'o')}catch(e){fail(L)}};
+ return{links,tries,up,drop,clear:()=>{for(const L of[...links.values()])drop(L);tries.clear()},
+  /* a call or an answer has come in. Only from someone with a seat who takes part too */
+  got:async(from,v)=>{const w=o.on()&&o.who.get(from);if(!w||!voSeated(NET.me)||typeof v.i!='string'||typeof v.d!='string'||v.d.length>20000)return;let L=links.get(from);
+   if(v.k=='a'){if(from>NET.me&&L?.id==v.i&&L.pc.signalingState=='have-local-offer')try{await L.pc.setRemoteDescription({type:'answer',sdp:v.d})}catch(e){fail(L)}return}
+   if(v.k!='o'||!(from<NET.me))return;if(L?.id==v.i){if(L.out)send(L);return}if(L)drop(L);
+   L=link(from,w.s,v.i);try{await L.pc.setRemoteDescription({type:'offer',sdp:v.d});await o.take?.(L);await ready(L,'a')}catch(e){fail(L)}},
+  /* keep exactly the connections that are needed; here: everyone the relays can see */
+  sync:here=>{const now=Date.now();for(const L of[...links.values()]){const w=o.who.get(L.peer),st=L.pc.connectionState;if(st=='connected'){L.good=now;tries.delete(L.peer)}
+    /* a player the relays have lost touch with can still be connected to us */
+    if(w?w.s!=L.s:here.has(L.peer)||st!='connected'){drop(L);continue}
+    if(st=='failed'||st=='closed'||st!='connected'&&now-(L.good||L.born)>(L.good?7000:20000)){fail(L);continue}
+    if(L.caller&&L.out&&L.pc.signalingState=='have-local-offer'&&now-L.sent>2500)send(L)}
+   if(voSeated(NET.me))for(const[p,w]of o.who)if(NET.me<p&&!links.has(p)&&!(tries.get(p)?.t>now))call(p,w.s)}}};
+/* players who say k in their presence, by peer */
+const saying=(k,ok,f)=>{const m=new Map;for(const p of NET.room.peers()){const c=!p.sameTab&&p.presence?.[k];if(c&&ok(c)&&voSeated(p.peer))m.set(p.peer,f(c,p.presence))}return m};
+const directGot=(from,v)=>(v.t=='p'?POSE:VO).net.got(from,v);
+
+/* ===== voice chat =====
+   Each pair of players who have joined voice makes its own connection. Nobody's microphone is ever opened until they press Join. Muting keeps the connection but sends silence;
+   leaving gives the microphone back. Each page tells the others it is in voice with vc:{s: this visit, m: muted} in its presence. */
+const VO={on:false,id:'',mic:null,an:null,mute:false,ask:false,who:new Map,quiet:new Set,loud:new Map,sig:'',t:0,t2:0};
+const voLive=()=>VO.on&&!VO.mute&&VO.mic?.readyState=='live';
+const voPub=()=>NET.room?.presence({vc:VO.on?{s:VO.id,m:voLive()?0:1}:null}).catch(()=>{});
+const voSay=t=>{if(phase=='play')netNews(t);else netSay(t)},voUi=()=>{uiDirty=true;voLabels();if(phase=='menu')netMenu()};
+const voJoin=()=>{if(!voCan()||VO.on)return;audio();Object.assign(VO,{on:true,id:rid(8),mute:false});voPub();voUi();voMic()};
+/* open the microphone; without one you can still listen */
+const voMic=async()=>{if(VO.ask||!VO.on)return;const id=VO.id,no=t=>{if(VO.on&&VO.id==id)voSay(t+' You can still listen.')};
+ if(!navigator.mediaDevices?.getUserMedia)return no('This page cannot use a microphone here.');
+ VO.ask=true;voUi();let tr=null;try{
+  /* the browser's question cannot be answered from inside the headset view */
+  if(xr){let st='';try{st=(await navigator.permissions.query({name:'microphone'})).state}catch(e){}if(st=='prompt')return no('To talk, leave VR once and join voice chat from the page, so the browser can ask for your microphone.')}
+  const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});tr=s.getAudioTracks()[0]}
+ catch(e){no(e?.name=='NotAllowedError'?'The microphone is blocked. Allow it for this page in the browser’s settings to talk.':e?.name=='NotFoundError'?'No microphone was found.':'The microphone did not start.')}
+ finally{VO.ask=false;voUi()}
+ if(!tr)return;if(!VO.on||VO.id!=id)return tr.stop();
+ VO.mic=tr;VO.mute=false;tr.onended=()=>{if(VO.mic==tr){VO.mic=null;voPub();voSay('Your microphone stopped.');voUi()}};
+ try{const a=AC.createAnalyser();a.fftSize=512;const src=AC.createMediaStreamSource(new MediaStream([tr]));src.connect(a);VO.an={a,src,b:new Float32Array(512)}}catch(e){}
+ for(const L of VO.links.values())L.tx?.replaceTrack(tr).catch(()=>{});voPub();voUi()};
+const voMute=()=>{if(!VO.on)return voJoin();if(!VO.mic)return voMic();VO.mute=!VO.mute;VO.mic.enabled=!VO.mute;voPub();voUi()};
+const voLeave=()=>{if(!VO.on)return;VO.on=false;VO.net.clear();VO.loud.clear();try{VO.an?.src.disconnect()}catch(e){}VO.an=null;const m=VO.mic;VO.mic=null;m?.stop();voPub();voUi()};
+VO.net=peerNet({tag:'v',on:()=>VO.on,who:VO.who,news:()=>voUi(),
+ made:L=>{L.pc.ontrack=e=>{if(L.dead)return;const a=L.el=document.createElement('audio');a.autoplay=true;a.setAttribute('playsinline','');a.srcObject=new MediaStream([e.track]);a.muted=voQuiet(L.peer);document.body.append(a);a.play().catch(()=>{})}},
+ gone:L=>{VO.loud.delete(L.peer);if(L.el){L.el.srcObject=null;L.el.remove()}},
+ call:L=>{L.tx=L.pc.addTransceiver('audio',{direction:'sendrecv'}).sender;return L.tx.replaceTrack(VO.mic)},
+ take:L=>{const tr=L.pc.getTransceivers()[0];tr.direction='sendrecv';L.tx=tr.sender;return L.tx.replaceTrack(VO.mic)}});VO.links=VO.net.links;
+const voQuiet=p=>VO.quiet.has(VO.who.get(p)?.u||p),voHush=p=>{const k=VO.who.get(p)?.u||p;VO.quiet.has(k)?VO.quiet.delete(k):VO.quiet.add(k);const L=VO.links.get(p);if(L?.el)L.el.muted=voQuiet(p);voUi()};
+/* who is in voice, which connections are needed, and who is speaking */
+const voPump=()=>{const now=Date.now();if(now-VO.t<150||!voCan())return;VO.t=now;NET.room.onSend=directGot;
+ if(VO.on){const lvl=new Map;for(const L of VO.links.values()){const s=L.pc.connectionState=='connected'&&L.pc.getReceivers()[0]?.getSynchronizationSources?.()[0];if(s&&s.audioLevel>.015&&!voQuiet(L.peer)&&!VO.who.get(L.peer)?.m)lvl.set(L.peer,1)}
+  if(VO.an&&voLive()){VO.an.a.getFloatTimeDomainData(VO.an.b);let q=0;for(const x of VO.an.b)q+=x*x;if(Math.sqrt(q/512)>.012)lvl.set(NET.me,1)}
+  const was=[...VO.loud.keys()].sort().join();for(const p of lvl.keys())VO.loud.set(p,now);for(const[p,t]of VO.loud)if(now-t>450)VO.loud.delete(p);if([...VO.loud.keys()].sort().join()!=was)voGlow()}
+ if(now-VO.t2<500)return;VO.t2=now;VO.who.clear();for(const[p,w]of saying('vc',c=>typeof c.s=='string',(c,q)=>({s:c.s,m:!!c.m,u:String(q.u||'').slice(0,24)})))VO.who.set(p,w);
+ const here=new Set(NET.room.peers().map(p=>p.peer));if(VO.on)VO.net.sync(here);posePump(here);
+ const sig=[...VO.who].map(([p,w])=>p+w.m).join();if(sig!=VO.sig){VO.sig=sig;voUi()}};
+/* what to show beside player p: null when they are not in voice */
+const voOf=p=>{const q=NET.on?seatPeer(NET.seats.find(s=>s.i==p.id)):'';if(!q)return null;const me=q==NET.me,w=me?VO.on&&{m:!voLive()}:VO.who.get(q);if(!w)return null;const hush=!me&&voQuiet(q),L=VO.links.get(q),wait=!me&&VO.on&&L?.pc.connectionState!='connected',lost=wait&&VO.net.tries.get(q)?.n>1;
+ return{peer:q,me,m:!!w.m,hush,wait,icon:hush?'spk':'mic',cut:hush||!!w.m,click:VO.on?()=>me?voMute():voHush(q):null,
+  tip:me?(w.m?'You are muted':'Your microphone is on'):hush?`${p.name} is silenced for you`:lost?`Cannot reach ${p.name} for voice`:wait?`${p.name} is in voice chat`:w.m?`${p.name} is muted`:`Silence ${p.name} for you`}};
+const voTalks=p=>{const q=NET.on&&VO.on&&seatPeer(NET.seats.find(s=>s.i==p.id));return!!q&&VO.loud.has(q)};
+const VOI={mic:'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM6 11a6 6 0 0 0 12 0M12 17v4',spk:'M4 10v4h4l5 4V6l-5 4zM16.5 9a4 4 0 0 1 0 6',cut:'M4 4l16 16'};
+const voSvg=(k,cut)=>`<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${VOI[k]}${cut?VOI.cut:''}"/></svg>`;
+const voState=()=>!VO.on?'Voice chat':VO.ask?'Allow the microphone…':voLive()?'Mic on':VO.mic?'Mic muted':'Listening only',voDo=()=>!VO.mic?'Turn mic on':VO.mute?'Unmute mic':'Mute mic';
+const voLabels=()=>{const b=$('bmic'),c=voCan()&&phase=='play',t=voState()+(!VO.on&&VO.who.size?` (${VO.who.size})`:'');b.hidden=$('bvoice').hidden=!c;if(b.dataset.t!=t){b.dataset.t=t;b.innerHTML=voSvg('mic',!voLive());b.append(t);b.title=VO.on?voDo()+' (M)':'Join voice chat'}b.classList.toggle('live',voLive());$('bvoice').textContent=VO.on?'Leave voice chat':'Join voice chat'};
+/* light up whoever is speaking, without drawing everything again */
+const voGlow=()=>{for(const e of document.querySelectorAll('[data-vp]'))e.classList.toggle('talk',VO.loud.has(e.dataset.vp));if(xr&&SH&&phase=='play')drawScore()};
+$('bmic').onclick=voMute;$('bvoice').onclick=()=>{VO.on?voLeave():voJoin();setOpen(false)};
+/* the same controls in the waiting room */
+const voRow=()=>{if(!voCan()||!voSeated(NET.me))return[];const d=el('div',null,'go'),b=(t,f)=>{const x=el('button',t,'mus');x.type='button';x.onclick=f;d.append(x)};if(VO.on){b(VO.ask?voState():voDo(),voMute);b('Leave voice chat',voLeave)}else b('Join voice chat',voJoin);
+ return[el('p',VO.on?`Voice chat: ${voState().toLowerCase()}.`:`Voice chat${VO.who.size?`: ${VO.who.size} here`:''}. Your browser will ask for the microphone.`),d]};
+/* ===== real bodies in the headset =====
+   While you are in VR online, your head and hands are sent to the other players who are in VR, about 20 times a second, so the body on your
+   stool moves as you do. vr in the presence says who is in VR. A pose is [time, head, left, right]; each part is place (mm) and turn
+   (a quaternion, in thousandths), measured from the foot of your own stool, and a hand has 1 at the end while its trigger is squeezed. A
+   player who cannot be reached directly gets a few poses a second through the relays instead. */
+const POSE={id:'',room:null,sent:'',who:new Map,got:new Map,at:0,slow:0};
+POSE.net=peerNet({tag:'p',on:()=>!!xr,who:POSE.who,made:L=>{L.pc.ondatachannel=e=>{poseOn(L,e.channel)}},gone:L=>{try{L.dc?.close()}catch(e){}},call:L=>poseOn(L,L.pc.createDataChannel('p',{ordered:false,maxRetransmits:0}))});
+{const g=POSE.net.got;POSE.net.got=(from,v)=>v.h?POSE.who.has(from)&&poseIn(from,v.h):g(from,v)}
+const poseOn=(L,dc)=>{L.dc=dc;dc.onmessage=e=>{if(!L.dead&&typeof e.data=='string'&&e.data.length<600)try{poseIn(L.peer,JSON.parse(e.data))}catch(_){}}};
+const poseOff=()=>{POSE.net.clear();POSE.who.clear();POSE.got.clear();POSE.room=null;POSE.sent=''};
+const posePump=here=>{const id=xr?POSE.id||(POSE.id=rid(8)):POSE.id='';if(POSE.room!=NET.room||POSE.sent!=id){POSE.room=NET.room;POSE.sent=id;NET.room.presence({vr:id||null}).catch(()=>{})}
+ POSE.who.clear();if(!id){if(POSE.net.links.size||POSE.got.size){POSE.net.clear();POSE.got.clear()}return}
+ for(const[p,w]of saying('vr',c=>typeof c=='string',c=>({s:c.slice(0,24)})))POSE.who.set(p,w);for(const p of POSE.got.keys())if(here.has(p)&&!POSE.who.has(p))POSE.got.delete(p);POSE.net.sync(here)};
+const poseIn=(from,v)=>{const now=Date.now(),was=POSE.got.get(from);if(!Array.isArray(v)||!Number.isFinite(v[0])||was&&v[0]<=was.n&&now-was.t<2000)return;
+ const part=a=>{if(!Array.isArray(a)||a.length<7||!a.every(Number.isFinite))return null;const q=a.slice(3,7);return Math.hypot(...q)<500?null:{p:[clamp(a[0]/1e3,-1.2,1.2),clamp(a[1]/1e3,.2,2.2),clamp(a[2]/1e3,-1.6,1)],q:qn(q),f:a[7]?1:0}},h=part(v[1]);if(h)POSE.got.set(from,{n:v[0],t:now,h,l:part(v[2]),r:part(v[3])})};
+/* m: from the headset's space to the foot of the stool. Going round the table moves only your eyes: your body keeps its seat */
+const poseOut=(s,f,head)=>{if(!POSE.who.size)return;const now=Date.now();if(now-POSE.at<48)return;POSE.at=now;const m=T(0,EYEY+tweak.y,SEATR-tweak.d-.7),pack=(x,z)=>{const q=mm(m,x);return[...q.slice(12,15),...mq(q)].map(v=>Math.round(v*1e3)).concat(z?[1]:[])},hand=k=>{const src=[...s.inputSources].find(q=>q.handedness==k&&q.gripSpace),q=src&&f.getPose(src.gripSpace,refSpace);return q?pack(mm(home,[...q.transform.matrix]),src.gamepad?.buttons[0]?.pressed):0};
+ const v=[now,pack(head),hand('left'),hand('right')],j=JSON.stringify(v),slow=now-POSE.slow>300;for(const p of POSE.who.keys()){const L=POSE.net.links.get(p);if(L?.dc?.readyState=='open'){if(L.dc.bufferedAmount<4000)L.dc.send(j)}else if(slow&&POSE.net.tries.get(p)?.n>1){POSE.slow=now;NET.room.send(p,{t:'p',h:v})}}};
+/* the latest pose of player p, if it is fresh */
+const poseOf=p=>{if(!NET.on||!p.human)return null;const g=POSE.got.get(seatPeer(NET.seats.find(s=>s.i==p.id)));return g&&Date.now()-g.t<1500?g:null};
+
 /* the online part of the menu */
 let netNote='',hostAsk=false;/* hostAsk: choosing which kind of game to host */const netSay=t=>{netNote=t;netMenu()};
 const lobbyPeers=()=>{NET.games=LOBBY.peers().filter(p=>!p.sameTab&&p.kind=='viewer'&&p.presence?.gm&&/^[a-z0-9]{1,12}$/.test(p.presence.gm.c)).map(p=>p.presence.gm);netMenu()};
@@ -932,11 +1066,11 @@ const netMenu=()=>{const box=$('net'),mode=NET.on?NET.host?'host':'guest':'';$('
   if(!open.length)kids.push(el('p',LOBBY.connected&&!LOBBY.connected()?'Connecting to online play…':'No games are open right now. Host one, and friends who open this page can join it here.'));
   for(const g of open){const b=el('button',mineG(g)?`Rejoin ${clean(g.n)||'your friend'}’s game · take your seat back`:`Join ${clean(g.n)||'a friend'}’s game · ${g.s?'in play, take over a computer seat':`${g.f} seat${g.f>1?'s':''} free`}`);b.onclick=()=>netJoin(g.c);kids.push(b)}}
  else{const seats=el('div',null,'nseats');for(const s of NET.seats){const d=el('div'),i=el('i');i.style.background=css(COL[s.c]);
-   const you=NET.host?s.k=='h':s.k=='p'&&s.p==NET.me;d.append(i,el('span',s.k=='o'?'Open seat':s.k=='w'?`${clean(s.n)||CN[s.c]}, computer (open)`:`${clean(s.n)||CN[s.c]}${you?' (you)':''}${s.k=='a'?', computer':s.a||s.aw?', reconnecting':s.k=='h'&&!NET.host?', host':''}`));seats.append(d)}
+   const you=NET.host?s.k=='h':s.k=='p'&&s.p==NET.me;d.append(i,el('span',s.k=='o'?'Open seat':s.k=='w'?`${clean(s.n)||CN[s.c]}, computer (open)`:`${clean(s.n)||CN[s.c]}${you?' (you)':''}${s.k=='a'?', computer':s.a||s.aw?', reconnecting':s.k=='h'&&!NET.host?', host':''}`));{const q=seatPeer(s);if(q&&(q==NET.me?VO.on:VO.who.has(q))){const m=el('span');m.dataset.vp=q;m.className='vm'+(VO.loud.has(q)?' talk':'');m.innerHTML=voSvg('mic',q==NET.me?!voLive():VO.who.get(q).m);m.title='In voice chat';d.append(m)}}seats.append(d)}
   const mySeat=NET.seats.find(s=>NET.host?s.k=='h':s.k=='p'&&s.p==NET.me),cols=mySeat&&!NET.started?[el('p','Your pawn colour'),swatches(mySeat.c,NET.seats.filter(s=>s!=mySeat&&s.k!='o').map(s=>s.c),c=>{if(NET.host){netColour(mySeat,c);NET.dirty=true;netMenu()}else NET.room?.presence({cl:c}).catch(()=>{})})]:[];
-  if(NET.host){kids.push(el('h2','Your online game'),el('p',isOpen()?(n=>n>1?`${n} players are here. Start when everyone has joined: empty seats are left out.`:'Waiting for friends. They open this page and tap your game under Online games. You can start once one has joined.')(NET.seats.filter(s=>s.k=='h'||s.k=='p').length):NET.seats.some(s=>s.k=='p')?'Friends are here. Start when everyone has a seat.':'Waiting for friends. They open this page and tap your game under Online games. Seats left open are played by the computer until someone joins.'),seats,...cols);
+  if(NET.host){kids.push(el('h2','Your online game'),el('p',isOpen()?(n=>n>1?`${n} players are here. Start when everyone has joined: empty seats are left out.`:'Waiting for friends. They open this page and tap your game under Online games. You can start once one has joined.')(NET.seats.filter(s=>s.k=='h'||s.k=='p').length):NET.seats.some(s=>s.k=='p')?'Friends are here. Start when everyone has a seat.':'Waiting for friends. They open this page and tap your game under Online games. Seats left open are played by the computer until someone joins.'),seats,...cols,...voRow());
    const go=el('div',null,'go'),b1=el('button','Start game'),b2=el('button','Cancel');b1.id='bnstart';b1.onclick=netStart;b1.disabled=isOpen()&&!NET.seats.some(s=>s.k=='p');b2.onclick=netLeave;go.append(b1,b2);kids.push(go)}
-  else{const me=NET.seats.find(s=>s.k=='p'&&s.p==NET.me);kids.push(el('h2','Online game'),el('p',!NET.hostPeer?'Finding the game…':me?`You are ${CN[me.c]}. Waiting for the host to start.`:'Taking a seat…'),seats,...cols);
+  else{const me=NET.seats.find(s=>s.k=='p'&&s.p==NET.me);kids.push(el('h2','Online game'),el('p',!NET.hostPeer?'Finding the game…':me?`You are ${CN[me.c]}. Waiting for the host to start.`:'Taking a seat…'),seats,...cols,...voRow());
    const go=el('div',null,'go'),b=el('button','Leave');b.onclick=netLeave;go.append(b);kids.push(go)}}
  box.replaceChildren(...kids)};
 $('bhost').onclick=()=>{audio();hostAsk=!hostAsk;netSay('');if(hostAsk)$('net').scrollIntoView({block:'nearest'})};addEventListener('pointerdown',()=>audio(),{once:true});addEventListener('keydown',()=>audio(),{once:true});
@@ -1015,8 +1149,10 @@ const drawGoal=()=>{const p=PG,c=p.c,me=SH.pl[view],g=goalOf();p.on=!!g;p.r=[];p
    me.goals.forEach((e,k)=>{const x=622-(n-k)*62+29,got=k<me.got,now=k==me.got;c.fillStyle=now?'#ffc53d':got?'#56b847':'#10232b';c.beginPath();c.arc(x,92,28,0,TAU);c.fill();if(got||now)c.drawImage(ICONS[e].c,x-22,70,44,44);else{c.fillStyle='#ffffffb0';c.font=FD(32);c.textAlign='center';c.fillText('?',x,94);c.textAlign='left'}})}else if(g){c.fillStyle='#fbf5e8';rr(c,0,0,640,400,40);grip(c,p,'#cdbf9c');c.textBaseline='middle';c.textAlign='left';c.drawImage(ICONS[g[0]].c,34,38,150,150);c.fillStyle='#5b4a2a';fit(c,FB,g[1],32,400);c.fillText(g[1],212,84);c.fillStyle='#10232b';fit(c,FD,g[2],64,400);c.fillText(g[2],212,140);
   const n=me.goals.length,w=128,x0=320-(n*w+(n-1)*16)/2;me.goals.forEach((e,k)=>{const x=x0+k*(w+16),got=k<me.got,now=k==me.got;c.fillStyle=now?'#ffc53d':got?'#fff':'#10232b';rr(c,x,214,w,158,20);c.textAlign='center';if(got||now){c.drawImage(ICONS[e].c,x+22,226,84,84);c.fillStyle='#10232b';c.font=FB(24);c.fillText(got?'Collected':'Find this',x+w/2,342)}else{c.fillStyle='#ffffffb0';c.font=FD(70);c.fillText('?',x+w/2,296)}})}p.t=tex(c.canvas,p.t)};
 const drawWatch=()=>{const p=PW_,c=p.c,t=dropOn()?'Let go to keep it on your wrist':'Drop any panel here to keep it on your wrist';p.r=[];c.clearRect(0,0,640,84);c.fillStyle='#10232bee';rr(c,0,0,640,84,28);c.textBaseline='middle';c.textAlign='center';c.fillStyle='#fff';fit(c,FB,t,30,600);c.fillText(t,320,44);p.t=tex(c.canvas,p.t)};
-const drawScore=()=>{const p0=PS_,c=p0.c,P=SH.pl,h=Math.min(110,500/P.length);p0.used=h*P.length+40;c.clearRect(0,0,640,560);c.fillStyle='#10232bee';rr(c,0,0,640,p0.used,40);grip(c,p0,'#ffffff66');c.textBaseline='middle';P.forEach((p,i)=>{const y=20+h*i,on=i==SH.turn&&SH.phase!='order';if(on){c.fillStyle='#fbf5e8';rr(c,12,y+3,616,h-6,22)}c.fillStyle=css(COL[p.c]);c.beginPath();c.arc(52,y+h/2,22,0,TAU);c.fill();c.lineWidth=4;c.strokeStyle='#ffffff99';c.stroke();c.fillStyle=on?'#10232b':'#fff';c.textAlign='left';const nm=nameOf(p);const st=stateOf(p),a=y+h*.32,b=y+h*.7;fit(c,FB,nm,Math.min(34,h*.38),st?400:510);c.fillText(nm,90,a);if(st){c.textAlign='right';c.font=FB(26);c.fillStyle=on?'#a82a10':'#ff8a6b';c.fillText(st,614,a);c.textAlign='left'}
-  for(let k=0;k<p.goals.length;k++){c.fillStyle=k<p.got?css(EL[p.goals[k]].c):on?'#d4c7a6':'#3f5862';c.beginPath();c.arc(102+k*32,b,12,0,TAU);c.fill()}c.font=FB(25);c.fillStyle=on?'#10232b':'#fff';c.fillText(`${p.got}/${p.goals.length} elements`,102+p.goals.length*32,b+1);c.fillStyle='#ffc53d';rr(c,488,b-17,126,34,8);c.fillStyle='#10232b';c.textAlign='center';c.fillText(perksOf(p),551,b+1);c.textAlign='left'});p0.t=tex(c.canvas,p0.t)};
+const drawScore=()=>{const p0=PS_,c=p0.c,P=SH.pl,h=Math.min(110,500/P.length),vo=voCan();layPanel(p0,640,vo?640:560,1);p0.r=[];p0.used=h*P.length+(vo?118:40);c.clearRect(0,0,640,p0.H);c.fillStyle='#10232bee';rr(c,0,0,640,p0.used,40);grip(c,p0,'#ffffff66');c.textBaseline='middle';P.forEach((p,i)=>{const y=20+h*i,on=i==SH.turn&&SH.phase!='order';if(on){c.fillStyle='#fbf5e8';rr(c,12,y+3,616,h-6,22)}c.fillStyle=css(COL[p.c]);c.beginPath();c.arc(52,y+h/2,22,0,TAU);c.fill();c.lineWidth=4;c.strokeStyle='#ffffff99';c.stroke();c.fillStyle=on?'#10232b':'#fff';c.textAlign='left';const nm=nameOf(p);const st=stateOf(p),a=y+h*.32,b=y+h*.7;fit(c,FB,nm,Math.min(34,h*.38),vo&&voOf(p)?300:st?400:510);c.fillText(nm,90,a);if(st){c.textAlign='right';c.font=FB(26);c.fillStyle=on?'#a82a10':'#ff8a6b';c.fillText(st,614,a);c.textAlign='left'}
+  for(let k=0;k<p.goals.length;k++){c.fillStyle=k<p.got?css(EL[p.goals[k]].c):on?'#d4c7a6':'#3f5862';c.beginPath();c.arc(102+k*32,b,12,0,TAU);c.fill()}c.font=FB(25);c.fillStyle=on?'#10232b':'#fff';c.fillText(`${p.got}/${p.goals.length} elements`,102+p.goals.length*32,b+1);c.fillStyle='#ffc53d';rr(c,488,b-17,126,34,8);c.fillStyle='#10232b';c.textAlign='center';c.fillText(perksOf(p),551,b+1);c.textAlign='left';
+  const v=vo&&voOf(p);if(v){const n=p0.r.length,lit=n==p0.lit&&v.click,s=Math.min(1.9,h/42);c.save();c.globalAlpha=v.wait?.5:1;c.fillStyle=VO.loud.has(v.peer)?'#7be08a':lit?'#ffc53d':on?'#10232b1f':'#ffffff26';rr(c,436-15*s,y+h/2-14*s,30*s,28*s,12);c.translate(436-12*s,y+h/2-12*s);c.scale(s,s);c.strokeStyle=on||lit||VO.loud.has(v.peer)?'#10232b':'#fff';c.lineWidth=2.2;c.lineCap=c.lineJoin='round';c.stroke(new Path2D(VOI[v.icon]+(v.cut?VOI.cut:'')));c.restore();p0.r.push([400,y,472,y+h,v.click||snd.no])}});
+ if(vo){const L=VO.on?[[VO.ask?'Mic…':voDo(),voMute],['Leave voice',voLeave]]:[['Join voice chat'+(VO.who.size?` (${VO.who.size})`:''),voJoin]],w=(588-12*(L.length-1))/L.length,y=h*P.length+34;L.forEach(([t,f],k)=>{const x=26+k*(w+12),g=!k&&voLive();c.fillStyle=p0.r.length==p0.lit?'#ffc53d':g?'#7be08a':'#fbf5e8';rr(c,x,y,w,64,20);c.fillStyle='#10232b';fit(c,FB,t,30,w-20);c.textAlign='center';c.fillText(t,x+w/2,y+33);c.textAlign='left';p0.r.push([x,y,x+w,y+64,f])})}p0.t=tex(c.canvas,p0.t)};
 const drawBan=()=>{const c=PB.c;PB.on=!!msg;c.clearRect(0,0,1024,150);if(msg){const L=msg.split('\n').slice(-2);c.fillStyle='#10232bee';rr(c,0,0,1024,150,44);c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';L.forEach((l,i)=>{fit(c,FB,l,L.length>1?44:50,960);c.fillText(l,512,76+(i-(L.length-1)/2)*56)})}PB.t=tex(c.canvas,PB.t)};
 const DRAWP={desk:drawDesk,hand:drawHand,score:drawScore,say:drawBan,goal:drawGoal,watch:drawWatch};
 const drawPanels=()=>{drawDesk();drawHand();drawScore();drawBan();drawGoal();drawWatch()};
@@ -1114,7 +1250,7 @@ const scene=()=>{list=[];glows=[];motes();const d=(m,x,c=0,sh=true)=>list.push({
   if(mode=='cage'||mode=='rcage')for(const n of cageTargets(G,view)){const q=pos(n);gq(M(T(q[0],q[1]+.004,q[2]),RX(-Math.PI/2),S(.08)),ringT,[1,.3,.25,pu])}
   const tileGlow=(t,c)=>{const q=tileC(t);gq(M(T(q[0],BY+.036,q[2]),RX(-Math.PI/2),S(TS*.98)),boxT,c)};
   if(mode=='lock')for(let t=0;t<16;t++)if(!G.locks.some(l=>l.t==t))tileGlow(t,[.8,.85,1,pu*.7]);
-  if(G.phase=='turn'&&!mode&&G.rots.length<G.maxRot){if(hov.tile>=0&&hov.tile!=sel&&!paths()?.ends.has(hov.n))tileGlow(hov.tile,[1,1,1,.5]);if(sel>=0)tileGlow(sel,[1,.78,.24,1])}
+  if(G.phase=='turn'&&(!mode||mode=='turn')&&anyTurn(G,view)){if(hov.tile>=0&&hov.tile!=sel&&canTurn(G,view,hov.tile)&&!paths()?.ends.has(hov.n))tileGlow(hov.tile,[1,1,1,.5]);if(sel>=0)tileGlow(sel,[1,.78,.24,1])}
   for(const h of handles()){const o=hov.handle==h.d,camY=Math.atan2(camE[0]-h.p[0],camE[2]-h.p[2]);gq(M(T(...h.p),RY(camY),RX(-.5),S(o?.062:.052)),ARW[h.d],[1,1,1,1])}}
  else if(sel>=0){const q=tileC(sel);gq(M(T(q[0],BY+.036,q[2]),RX(-Math.PI/2),S(TS*.98)),boxT,[1,.78,.24,1])}
  drawCard(gq)};
@@ -1133,7 +1269,7 @@ const tell=e=>{const n=id=>G.pl[id].name;switch(e.k){
  case'order':return e.tie?`${e.ids.map((id,i)=>`${n(id)} ${e.vals[i]}`).join(', ')}. A tie, so roll again.`:`${e.ids.map((id,i)=>`${n(id)} ${e.vals[i]}`).join(', ')}. ${who(e.first,'go first.','goes first.')}`;
  case'roll':return who(e.id,`rolled a ${e.v}.`,`rolled a ${e.v}.`);
  case'free':return e.why==1?who(e.id,'broke out of the cage! Roll again.','broke out of the cage and rolls again.'):e.why==2?who(e.id,'escaped the cage.','escaped the cage.'):who(e.id,'leave the cage but miss this turn.','leaves the cage but misses this turn.');
- case'cage':return who(e.id,'caged ','caged ')+e.ids.map(i=>i==view&&G.pl[i].human?'you':n(i)).join(' and ')+'.';
+ case'cage':return who(e.id,'caged ','caged ')+e.ids.map(i=>i==view&&G.pl[i].human?'you':n(i)).join(' and ')+(e.v?` with the ${e.v}, no card used.`:' with a Cage Anyone card.');
  case'perk':return'';/* shown by its card instead */
  case'move':return e.fin?'':e.got?who(e.id,`collected ${EL[e.got].n}!`,`collected ${EL[e.got].n}!`)+` +${e.drew} perk card${e.drew>1?'s':''}.`:'';
  case'turn':return(e.back?.length?`${G.pl[e.from].name} takes back ${e.back.map(t=>PERK[t][0]).join(' and ')}, unused. `:'')+(e.again?who(e.id,'take an extra turn.','takes an extra turn.'):'');case'rot':return e.undo?'':'';}return''};
@@ -1152,7 +1288,7 @@ const update=dt=>{DT=dt;clock+=dt;for(let i=0;i<timers.length;)if(timers[i].t<=c
 const flat=now=>{if(xr)return;requestAnimationFrame(flat);const dt=clamp((now-last)/1000||.016,.001,.05);last=now;frame(dt)};
 const frame=dt=>{beat=performance.now();update(dt);const r=Math.min(devicePixelRatio,2),w=Math.round(cv.clientWidth*r),h=Math.round(cv.clientHeight*r);if(cv.width!=w||cv.height!=h){cv.width=w;cv.height=h}const c=flatCam();camR=c.slice(0,3);camE=c.slice(12,15);shadow();gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);gl.clear(gl.DEPTH_BUFFER_BIT|gl.COLOR_BUFFER_BIT);draw(rinv(c),flatP(),camE)};
 const vrFrame=(now,f)=>{const s=f.session;s.requestAnimationFrame(vrFrame);keepUp(s,now-last);const dt=clamp((now-last)/1000||.011,.001,.05);last=now;const pose=f.getViewerPose(refSpace);if(!pose)return;beat=performance.now();const hm=[...pose.transform.matrix];
- if(!home)home=M(RY(-Math.atan2(hm[8],hm[10])),T(-hm[12],-hm[13],-hm[14]));const r=rig(),E=r.m;trackWatch(s,f,mm(home,hm),dt);hands=[];const lit=new Map;let hh=null;if(drag?.two&&![...s.inputSources].includes(drag.two.src))drag.two=null;if(drag&&![...s.inputSources].includes(drag.src)){drag=null;savePanels()}
+ if(!home)home=M(RY(-Math.atan2(hm[8],hm[10])),T(-hm[12],-hm[13],-hm[14]));const r=rig(),E=r.m;trackWatch(s,f,mm(home,hm),dt);poseOut(s,f,mm(home,hm));hands=[];const lit=new Map;let hh=null;if(drag?.two&&![...s.inputSources].includes(drag.two.src))drag.two=null;if(drag&&![...s.inputSources].includes(drag.src)){drag=null;savePanels()}
  for(const src of s.inputSources){const q=src.targetRaySpace&&f.getPose(src.targetRaySpace,refSpace);if(!q)continue;const m=mm(home,[...q.transform.matrix]),h={src,m,p:m.slice(12,15),d:norm(mul(m.slice(8,11),-1)),t:1.6,btn:-1,pan:null,hit:null,near:false};
   if(drag&&drag.src==src&&!drag.two)drag.p.m=mm(m,drag.o);
   /* the hand wearing the open watch only holds it; the other one points */
@@ -1178,7 +1314,7 @@ setInterval(()=>{const n=performance.now();if(n-beat<400)return;let t=Math.min((
 
 /* ===== start ===== */
 const hot=self.claude?.hot;hot?.snapshot?.(()=>phase=='play'&&G&&!NET.on?{g:G,view}:{});
-const boot=d=>{$('bres').hidden=!store();demo();netMenu();(async()=>{let r=null;if(self.claude){try{r=await self.claude.use?.('room')}catch(e){}}else try{r=relayHub()}catch(e){}LOBBY=r||null;if(LOBBY){LOBBY.onPeers(lobbyPeers,()=>{LOBBY=null;netMenu()})}netMenu()})();if(d&&d.g){G=d.g;view=d.view|0;resetDie();enter()}document.fonts?.ready.then(()=>{mkLabels();uiDirty=true});if(window.TESTHOOK)window.TESTHOOK({frame,update,act,orderDone,get G(){return G},get SH(){return SH},get Q(){return Q},get view(){return view},get msg(){return msg},get dice(){return dice},acts,mine,idle,reach,nb,open,goalNode,aiPlan,start,begin,click,pick,humanRoll,usePerk,get sel(){return sel},set sel(v){sel=v},get cover(){return cover},paths,rolling,canCage,moveCap,NET,netHost,netJoin,netStart,netLeave,stHash,look,get AMB(){return AMB},get AC(){return AC},audio,get LOBBY(){return LOBBY},get note(){return note},netState,get shown(){return shown},cardFace,PERK,pathT,get cur(){return cur},panels:()=>{drawPanels();return PANELS.map(p=>p.c.canvas.toDataURL())},PANELS,WR,FLOATS,get drag(){return drag},netAgain,setWatch,cageAt,cageTargets,birdCall,TRAY,get hands(){return hands},camToggle});requestAnimationFrame(flat)};
+const boot=d=>{$('bres').hidden=!store();demo();netMenu();(async()=>{let r=null;if(self.claude){try{r=await self.claude.use?.('room')}catch(e){}}else try{r=relayHub()}catch(e){}LOBBY=r||null;if(LOBBY){LOBBY.onPeers(lobbyPeers,()=>{LOBBY=null;netMenu()})}netMenu()})();if(d&&d.g){G=d.g;view=d.view|0;resetDie();enter()}document.fonts?.ready.then(()=>{mkLabels();uiDirty=true});if(window.TESTHOOK)window.TESTHOOK({VO,POSE,poseOf,poseIn,voJoin,voMute,voLeave,voHush,voCan,voOf,frame,update,act,orderDone,get G(){return G},get SH(){return SH},get Q(){return Q},get view(){return view},get msg(){return msg},get dice(){return dice},acts,mine,idle,reach,nb,open,goalNode,aiPlan,start,begin,click,pick,humanRoll,usePerk,get sel(){return sel},set sel(v){sel=v},get cover(){return cover},paths,rolling,canCage,moveCap,NET,netHost,netJoin,netStart,netLeave,stHash,look,get AMB(){return AMB},get AC(){return AC},audio,get LOBBY(){return LOBBY},get note(){return note},netState,get shown(){return shown},cardFace,PERK,pathT,get cur(){return cur},panels:()=>{drawPanels();return PANELS.map(p=>p.c.canvas.toDataURL())},PANELS,WR,FLOATS,get drag(){return drag},netAgain,setWatch,cageAt,cageTargets,birdCall,TRAY,get hands(){return hands},camToggle});requestAnimationFrame(flat)};
 hot?.ready?hot.ready(boot):boot(hot?.data??{});
 }
 </script><script>
