@@ -1017,11 +1017,16 @@ const directGot=(from,v)=>(v.t=='p'?POSE:VO).net.got(from,v);
 /* ===== voice chat =====
    Each pair of players who have joined voice makes its own connection. Nobody's microphone is ever opened until they press Join. Muting keeps the connection but sends silence;
    leaving gives the microphone back. Each page tells the others it is in voice with vc:{s: this visit, m: muted} in its presence. */
-const VO={on:false,id:'',mic:null,an:null,mute:false,ask:false,who:new Map,quiet:new Set,loud:new Map,sig:'',t:0,t2:0};
+const VO={on:false,id:'',mic:null,an:null,mute:false,ask:false,who:new Map,quiet:new Set,loud:new Map,told:new Set,hold:false,sig:'',t:0,t2:0};
 const voLive=()=>VO.on&&!VO.mute&&VO.mic?.readyState=='live';
-const voPub=()=>NET.room?.presence({vc:VO.on?{s:VO.id,m:voLive()?0:1}:null}).catch(()=>{});
+const voPub=()=>NET.room?.presence({vc:VO.on&&!VO.hold?{s:VO.id,m:voLive()?0:1}:null}).catch(()=>{});
 const voSay=t=>{if(phase=='play')netNews(t);else netSay(t)},voUi=()=>{uiDirty=true;voLabels();if(phase=='menu')netMenu()};
-const voJoin=()=>{if(!voCan()||VO.on)return;audio();Object.assign(VO,{on:true,id:rid(8),mute:false});voPub();voUi();voMic()};
+/* Until the microphone is allowed, browsers hide this device's address on the home network, and two players on the same Wi-Fi may not find each other.
+   So nobody is called before that question is answered, or 15 s have gone by. */
+const voJoin=()=>{if(!voCan()||VO.on)return;audio();const id=rid(8),go=()=>{if(VO.on&&VO.id==id&&VO.hold){VO.hold=false;voPub();voUi()}};Object.assign(VO,{on:true,id,mute:false,hold:true});VO.told.clear();voUi();voMic().finally(go);setTimeout(go,15000)};
+/* tell the player once when a voice cannot get through, and start any sound the browser has stopped at the next touch */
+const voTell=()=>{for(const[p,t]of VO.net.tries){if(t.n<2||VO.told.has(p)||!VO.who.has(p))continue;const s=NET.seats.find(s=>seatPeer(s)==p),n=G?.pl.find(q=>q.id==s?.i)?.name||s?.n||'another player';VO.told.add(p);voSay(`Voice cannot reach ${n}. If you share the same Wi-Fi, one of you can try mobile data. Still trying…`)}};
+for(const k of['pointerup','keyup'])addEventListener(k,()=>{for(const L of VO.links.values())if(L.el?.paused)L.el.play().catch(()=>{})});
 /* open the microphone; without one you can still listen */
 const voMic=async()=>{if(VO.ask||!VO.on)return;const id=VO.id,no=t=>{if(VO.on&&VO.id==id)voSay(t+' You can still listen.')};
  if(!navigator.mediaDevices?.getUserMedia)return no('This page cannot use a microphone here.');
@@ -1037,7 +1042,7 @@ const voMic=async()=>{if(VO.ask||!VO.on)return;const id=VO.id,no=t=>{if(VO.on&&V
  for(const L of VO.links.values())L.tx?.replaceTrack(tr).catch(()=>{});voPub();voUi()};
 const voMute=()=>{if(!VO.on)return voJoin();if(!VO.mic)return voMic();VO.mute=!VO.mute;VO.mic.enabled=!VO.mute;voPub();voUi()};
 const voLeave=()=>{if(!VO.on)return;VO.on=false;VO.net.clear();VO.loud.clear();try{VO.an?.src.disconnect()}catch(e){}VO.an=null;const m=VO.mic;VO.mic=null;m?.stop();voPub();voUi()};
-VO.net=peerNet({tag:'v',on:()=>VO.on,who:VO.who,news:()=>voUi(),
+VO.net=peerNet({tag:'v',on:()=>VO.on&&!VO.hold,who:VO.who,news:()=>voUi(),
  made:L=>{L.pc.ontrack=e=>{if(L.dead)return;const a=L.el=document.createElement('audio');a.autoplay=true;a.setAttribute('playsinline','');a.srcObject=new MediaStream([e.track]);a.muted=voQuiet(L.peer);document.body.append(a);a.play().catch(()=>{})}},
  gone:L=>{VO.loud.delete(L.peer);if(L.el){L.el.srcObject=null;L.el.remove()}},
  call:L=>{L.tx=L.pc.addTransceiver('audio',{direction:'sendrecv'}).sender;return L.tx.replaceTrack(VO.mic)},
@@ -1049,7 +1054,7 @@ const voPump=()=>{const now=Date.now();if(now-VO.t<150||!voCan())return;VO.t=now
   if(VO.an&&voLive()){VO.an.a.getFloatTimeDomainData(VO.an.b);let q=0;for(const x of VO.an.b)q+=x*x;if(Math.sqrt(q/512)>.012)lvl.set(NET.me,1)}
   const was=[...VO.loud.keys()].sort().join();for(const p of lvl.keys())VO.loud.set(p,now);for(const[p,t]of VO.loud)if(now-t>450)VO.loud.delete(p);if([...VO.loud.keys()].sort().join()!=was)voGlow()}
  if(now-VO.t2<500)return;VO.t2=now;VO.who.clear();for(const[p,w]of saying('vc',c=>typeof c.s=='string',(c,q)=>({s:c.s,m:!!c.m,u:String(q.u||'').slice(0,24)})))VO.who.set(p,w);
- const here=new Set(NET.room.peers().map(p=>p.peer));if(VO.on)VO.net.sync(here);posePump(here);
+ const here=new Set(NET.room.peers().map(p=>p.peer));if(VO.on&&!VO.hold){VO.net.sync(here);voTell()}posePump(here);
  const sig=[...VO.who].map(([p,w])=>p+w.m).join();if(sig!=VO.sig){VO.sig=sig;voUi()}};
 /* what to show beside player p: null when they are not in voice */
 const voOf=p=>{const q=NET.on?seatPeer(NET.seats.find(s=>s.i==p.id)):'';if(!q)return null;const me=q==NET.me,w=me?VO.on&&{m:!voLive()}:VO.who.get(q);if(!w)return null;const hush=!me&&voQuiet(q),L=VO.links.get(q),wait=!me&&VO.on&&L?.pc.connectionState!='connected',lost=wait&&VO.net.tries.get(q)?.n>1;
