@@ -820,7 +820,7 @@ const relayHub=()=>{const me='p'+rid(11),rooms=new Map;let links=[];
   const snap=()=>[meP(),...[...others.values()].map(o=>o.p)];
   const fire=(j,l,u)=>{const ps=snap();for(const f of subs.slice())setTimeout(()=>alive&&f({peers:ps,joined:j,left:l,updated:u}),0)};
   const R={name,
-   got:v=>{if(!alive)return;const f=String(v.f||'').slice(0,24);if(!f||f==me)return;if(v.to){if(v.to===me&&v.v&&typeof v.v=='object')R.onSend?.(f,v.v);return}const o=others.get(f);
+   got:v=>{if(!alive)return;const f=String(v.f||'').slice(0,24);if(!f||f==me)return;if(v.to){if((v.to===me||v.to==='*')&&v.v&&typeof v.v=='object')R.onSend?.(f,v.v);return}const o=others.get(f);
     if(v.bye){if(o){others.delete(f);fire([],[o.p],[])}return}
     if(v.want===me)return full();
     if(v.hello)full();
@@ -1013,21 +1013,21 @@ const peerNet=o=>{const links=new Map,tries=new Map,up=L=>L?.pc.connectionState=
    if(voSeated(NET.me))for(const[p,w]of o.who)if(NET.me<p&&!links.has(p)&&!(tries.get(p)?.t>now))call(p,w.s)}}};
 /* players who say k in their presence, by peer */
 const saying=(k,ok,f)=>{const m=new Map;for(const p of NET.room.peers()){const c=!p.sameTab&&p.presence?.[k];if(c&&ok(c)&&voSeated(p.peer))m.set(p.peer,f(c,p.presence))}return m};
-const directGot=(from,v)=>(v.t=='p'?POSE:VO).net.got(from,v);
+const directGot=(from,v)=>v.t=='w'?farGot(from,v):(v.t=='p'?POSE:VO).net.got(from,v);
 
 /* ===== voice chat =====
    Each pair of players who have joined voice makes its own connection. Nobody's microphone is ever opened until they press Join. Muting keeps the connection but sends silence;
    leaving gives the microphone back. Each page tells the others it is in voice with vc:{s: this visit, m: muted} in its presence. */
-const VO={on:false,id:'',mic:null,an:null,mute:false,ask:false,who:new Map,quiet:new Set,loud:new Map,told:new Set,hold:false,sig:'',t:0,t2:0};
+const VO={on:false,id:'',mic:null,an:null,mute:false,ask:false,who:new Map,quiet:new Set,loud:new Map,told:new Set,hold:false,key:null,far:new Map,tap:null,sig:'',t:0,t2:0};
 const voLive=()=>VO.on&&!VO.mute&&VO.mic?.readyState=='live';
-const voPub=()=>NET.room?.presence({vc:VO.on&&!VO.hold?{s:VO.id,m:voLive()?0:1}:null}).catch(()=>{});
+const voPub=()=>NET.room?.presence({vc:VO.on&&!VO.hold?{s:VO.id,m:voLive()?0:1,k:VO.key?.pk}:null}).catch(()=>{});
 const voSay=t=>{if(phase=='play')netNews(t);else netSay(t)},voUi=()=>{uiDirty=true;voLabels();if(phase=='menu')netMenu()};
 /* Until the microphone is allowed, browsers hide this device's address on the home network, and two players on the same Wi-Fi may not find each other.
    So nobody is called before that question is answered, or 15 s have gone by. */
-const voJoin=()=>{if(!voCan()||VO.on)return;audio();const id=rid(8),go=()=>{if(VO.on&&VO.id==id&&VO.hold){VO.hold=false;voPub();voUi()}};Object.assign(VO,{on:true,id,mute:false,hold:true});VO.told.clear();voUi();voMic().finally(go);setTimeout(go,15000)};
+const voJoin=()=>{if(!voCan()||VO.on)return;audio();const id=rid(8),go=()=>{if(VO.on&&VO.id==id&&VO.hold){VO.hold=false;voPub();voUi()}};Object.assign(VO,{on:true,id,mute:false,hold:true,key:null});VO.told.clear();VO.far.clear();voKeys(id);voUi();voMic().finally(go);setTimeout(go,15000)};
 /* tell the player once when a voice cannot get through, and start any sound the browser has stopped at the next touch */
-const voTell=()=>{for(const[p,t]of VO.net.tries){if(t.n<2||VO.told.has(p)||!VO.who.has(p))continue;const s=NET.seats.find(s=>seatPeer(s)==p),n=G?.pl.find(q=>q.id==s?.i)?.name||s?.n||'another player';VO.told.add(p);voSay(`Voice cannot reach ${n}. If you share the same Wi-Fi, one of you can try mobile data. Still trying…`)}};
-for(const k of['pointerup','keyup'])addEventListener(k,()=>{for(const L of VO.links.values())if(L.el?.paused)L.el.play().catch(()=>{})});
+const voTell=()=>{for(const[p,t]of VO.net.tries){if(t.n<2||VO.told.has(p)||!VO.who.has(p)||farOk(p))continue;const s=NET.seats.find(s=>seatPeer(s)==p),n=G?.pl.find(q=>q.id==s?.i)?.name||s?.n||'another player';VO.told.add(p);voSay(VO.who.get(p).k?`Voice cannot reach ${n}. Still trying…`:`Voice cannot reach ${n}. They have an older version of the game: ask them to reload the page.`)}};
+for(const k of['pointerup','keyup'])addEventListener(k,()=>{for(const L of VO.links.values())if(L.el?.paused)L.el.play().catch(()=>{});if(VO.on&&AC&&AC.state!='running')AC.resume?.().catch(()=>{})});
 /* open the microphone; without one you can still listen */
 const voMic=async()=>{if(VO.ask||!VO.on)return;const id=VO.id,no=t=>{if(VO.on&&VO.id==id)voSay(t+' You can still listen.')};
  if(!navigator.mediaDevices?.getUserMedia)return no('This page cannot use a microphone here.');
@@ -1039,10 +1039,37 @@ const voMic=async()=>{if(VO.ask||!VO.on)return;const id=VO.id,no=t=>{if(VO.on&&V
  finally{VO.ask=false;voUi()}
  if(!tr)return;if(!VO.on||VO.id!=id)return tr.stop();
  VO.mic=tr;VO.mute=false;tr.onended=()=>{if(VO.mic==tr){VO.mic=null;voPub();voSay('Your microphone stopped.');voUi()}};
- try{const a=AC.createAnalyser();a.fftSize=512;const src=AC.createMediaStreamSource(new MediaStream([tr]));src.connect(a);VO.an={a,src,b:new Float32Array(512)}}catch(e){}
+ try{const a=AC.createAnalyser();a.fftSize=512;const src=AC.createMediaStreamSource(new MediaStream([tr]));src.connect(a);VO.an={a,src,b:new Float32Array(512)};farMic(src,tr)}catch(e){}
  for(const L of VO.links.values())L.tx?.replaceTrack(tr).catch(()=>{});voPub();voUi()};
 const voMute=()=>{if(!VO.on)return voJoin();if(!VO.mic)return voMic();VO.mute=!VO.mute;VO.mic.enabled=!VO.mute;voPub();voUi()};
-const voLeave=()=>{if(!VO.on)return;VO.on=false;VO.net.clear();VO.loud.clear();try{VO.an?.src.disconnect()}catch(e){}VO.an=null;const m=VO.mic;VO.mic=null;m?.stop();voPub();voUi()};
+const voLeave=()=>{if(!VO.on)return;VO.on=false;VO.net.clear();VO.loud.clear();try{VO.an?.src.disconnect();VO.tap?.disconnect()}catch(e){}VO.an=VO.tap=null;VO.far.clear();VO.key=null;const m=VO.mic;VO.mic=null;m?.stop();voPub();voUi()};
+/* The way round: where two devices cannot reach each other (strict routers, some mobile networks), their voices go through the relays instead.
+   The relays are public, so the sound is encrypted. Each page has a key pair, with the open half in its presence, and one key for its own voice,
+   which it hands to each player sealed for them alone. Direct connections are still tried; once one is up the relays are no longer used. */
+const SUB=globalThis.crypto?.subtle,FRATE=12000,FLEN=1440,b64=u=>{let t='';for(const v of u)t+=String.fromCharCode(v);return btoa(t)},un64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+const seal=async(k,u)=>{const iv=crypto.getRandomValues(new Uint8Array(12)),c=new Uint8Array(await SUB.encrypt({name:'AES-GCM',iv},k,u)),o=new Uint8Array(12+c.length);o.set(iv);o.set(c,12);return b64(o)},unseal=async(k,t)=>{const u=un64(t);return new Uint8Array(await SUB.decrypt({name:'AES-GCM',iv:u.slice(0,12)},k,u.slice(12)))};
+/* small speech codec: 4 bits a sample (IMA ADPCM); every packet stands alone, so a lost one does no harm */
+const VST=[7,8,9,10,11,12,13,14,16,17,19,21,23,25,28,31,34,37,41,45,50,55,60,66,73,80,88,97,107,118,130,143,157,173,190,209,230,253,279,307,337,371,408,449,494,544,598,658,724,796,876,963,1060,1166,1282,1411,1552,1707,1878,2066,2272,2499,2749,3024,3327,3660,4026,4428,4871,5358,5894,6484,7132,7845,8630,9493,10442,11487,12635,13899,15289,16818,18500,20350,22385,24623,27086,29794,32767],VIX=[-1,-1,-1,-1,2,4,6,8],vlim=(x,a,b)=>x<a?a:x>b?b:x;
+const vstep=(st,n)=>{const q=VST[st.i];let d=q>>3;if(n&4)d+=q;if(n&2)d+=q>>1;if(n&1)d+=q>>2;st.p=vlim(st.p+(n&8?-d:d),-32768,32767);st.i=vlim(st.i+VIX[n&7],0,88)};
+const vpack=(f,st)=>{const o=new Uint8Array(3+f.length/2);o[0]=st.p&255;o[1]=st.p>>8&255;o[2]=st.i;for(let k=0;k<f.length;k++){let d=Math.round(vlim(f[k],-1,1)*32767)-st.p,n=0,q=VST[st.i];if(d<0){n=8;d=-d}if(d>=q){n|=4;d-=q}q>>=1;if(d>=q){n|=2;d-=q}q>>=1;if(d>=q)n|=1;vstep(st,n);o[3+(k>>1)]|=k&1?n<<4:n}return o};
+const vunpack=u=>{const st={p:(u[0]|u[1]<<8)<<16>>16,i:Math.min(88,u[2])},f=new Float32Array((u.length-3)*2);for(let k=0;k<f.length;k++){vstep(st,u[3+(k>>1)]>>(k&1?4:0)&15);f[k]=st.p/32768}return f};
+const voKeys=async id=>{if(!SUB)return;try{const kp=await SUB.generateKey({name:'ECDH',namedCurve:'P-256'},false,['deriveKey']),pk=b64(new Uint8Array(await SUB.exportKey('raw',kp.publicKey))),raw=crypto.getRandomValues(new Uint8Array(32)),tx=await SUB.importKey('raw',raw,'AES-GCM',false,['encrypt']);if(VO.on&&VO.id==id){VO.key={priv:kp.privateKey,pk,raw:b64(raw),tx,n:0};voPub()}}catch(e){}};
+/* what we know of the way round to player p; it starts afresh with each visit of theirs */
+const farOf=p=>{const w=VO.who.get(p),K=VO.key;if(!w?.k||!K||VO.hold)return null;let f=VO.far.get(p);if(f?.k==w.k)return f;f={k:w.k,rx:null,rk:'',t0:0,ask:0,got:0,sent:0,heard:0,last:0,next:0,on:false,q:Promise.resolve()};f.key=(async()=>SUB.deriveKey({name:'ECDH',public:await SUB.importKey('raw',un64(w.k),{name:'ECDH',namedCurve:'P-256'},false,[])},K.priv,{name:'AES-GCM',length:256},false,['encrypt','decrypt']))();f.key.catch(()=>{});VO.far.set(p,f);return f};
+const farOk=p=>{const f=VO.far.get(p);return!!f?.rx&&Date.now()-f.got<9000};
+const farTell=async(p,f,need)=>{f.sent=Date.now();try{const e=await seal(await f.key,ENC.encode(JSON.stringify({r:VO.key.raw,a:need?1:0})));if(VO.far.get(p)==f)NET.room?.send?.(p,{t:'w',e})}catch(e){}};
+const farTick=()=>{const now=Date.now();for(const p of VO.far.keys())if(!VO.who.has(p))VO.far.delete(p);for(const p of VO.who.keys()){const f=farOf(p);if(!f)continue;if(VO.net.up(VO.links.get(p)))f.t0=0;else f.t0||=now;const need=f.t0>0&&now-f.t0>5000,was=f.ok;f.on=need||now-f.ask<9000;f.ok=farOk(p);if(f.ok!=was)voUi();if(f.on&&now-f.sent>2500)farTell(p,f,need)}};
+const farGot=(from,v)=>{if(!VO.on||!voSeated(from)||!voSeated(NET.me))return;const f=farOf(from);if(!f)return;
+ if(typeof v.e=='string'&&v.e.length<2000)f.q=f.q.then(async()=>{const m=JSON.parse(DEC.decode(await unseal(await f.key,v.e)));if(f.rk!=m.r){f.rx=await SUB.importKey('raw',un64(m.r),'AES-GCM',false,['decrypt']);f.rk=m.r}f.got=Date.now();if(m.a)f.ask=f.got}).catch(()=>{});
+ /* one copy comes from each relay: the first to arrive is played */
+ if(typeof v.a=='string'&&v.a.length<4000&&v.n>f.last){f.last=v.n;if(f.rx&&!VO.net.up(VO.links.get(from))&&!voQuiet(from))f.q=f.q.then(async()=>{const u=await unseal(f.rx,v.a);if(VO.far.get(from)==f)farPlay(f,vunpack(u))}).catch(()=>{})}};
+const farPlay=(f,x)=>{if(!x.length)return;const b=AC.createBuffer(1,x.length,FRATE),q=AC.createBufferSource(),t=AC.currentTime;b.copyToChannel(x,0);q.buffer=b;q.connect(AC.destination);if(!f.next||f.next<t+.03||f.next>t+1.2)f.next=t+.2;q.start(f.next);f.next+=b.duration;f.heard=Date.now()};
+/* the microphone's samples, only used while somebody needs the way round */
+const farMic=async(src,tr)=>{if(!SUB||!AC.audioWorklet)return;try{if(!AC.tup){const u=URL.createObjectURL(new Blob(["registerProcessor('tup-mic',class extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(1024);this.n=0}process(i){const c=i[0][0];if(c)for(const v of c){this.b[this.n++]=v;if(this.n==1024){this.port.postMessage(this.b.slice());this.n=0}}return true}})"],{type:'text/javascript'}));await AC.audioWorklet.addModule(u);AC.tup=true}
+  if(VO.mic!=tr)return;const n=new AudioWorkletNode(AC,'tup-mic'),z=AC.createGain(),k=AC.sampleRate/FRATE,st={p:0,i:0};z.gain.value=0;src.connect(n);n.connect(z);z.connect(AC.destination);VO.tap=n;let loud=0,acc=0,cnt=0,rem=0,fb=[],q=Promise.resolve();
+  n.port.onmessage=({data:x})=>{const K=VO.key,now=Date.now();if(VO.mic!=tr||!K)return;let e=0;for(const v of x)e+=v*v;if(Math.sqrt(e/x.length)>.008)loud=now;if(!voLive()||now-loud>600||![...VO.far.values()].some(f=>f.on)){fb.length=0;return}
+   for(const v of x){acc+=v;cnt++;if(cnt>=k-rem){fb.push(acc/cnt);rem=cnt-(k-rem);acc=cnt=0}}
+   while(fb.length>=FLEN){const u=vpack(fb.splice(0,FLEN),st);q=q.then(async()=>{const a=await seal(K.tx,u);if(VO.key==K&&voLive())NET.room?.send?.('*',{t:'w',n:++K.n,a})}).catch(()=>{})}}}catch(e){}};
 VO.net=peerNet({tag:'v',on:()=>VO.on&&!VO.hold,who:VO.who,news:()=>voUi(),
  made:L=>{L.pc.ontrack=e=>{if(L.dead)return;const a=L.el=document.createElement('audio');a.autoplay=true;a.setAttribute('playsinline','');a.srcObject=new MediaStream([e.track]);a.muted=voQuiet(L.peer);document.body.append(a);a.play().catch(()=>{})}},
  gone:L=>{VO.loud.delete(L.peer);if(L.el){L.el.srcObject=null;L.el.remove()}},
@@ -1052,13 +1079,14 @@ const voQuiet=p=>VO.quiet.has(VO.who.get(p)?.u||p),voHush=p=>{const k=VO.who.get
 /* who is in voice, which connections are needed, and who is speaking */
 const voPump=()=>{const now=Date.now();if(now-VO.t<150||!voCan())return;VO.t=now;NET.room.onSend=directGot;
  if(VO.on){const lvl=new Map;for(const L of VO.links.values()){const s=L.pc.connectionState=='connected'&&L.pc.getReceivers()[0]?.getSynchronizationSources?.()[0];if(s&&s.audioLevel>.015&&!voQuiet(L.peer)&&!VO.who.get(L.peer)?.m)lvl.set(L.peer,1)}
+  for(const[p,f]of VO.far)if(now-f.heard<300)lvl.set(p,1);
   if(VO.an&&voLive()){VO.an.a.getFloatTimeDomainData(VO.an.b);let q=0;for(const x of VO.an.b)q+=x*x;if(Math.sqrt(q/512)>.012)lvl.set(NET.me,1)}
   const was=[...VO.loud.keys()].sort().join();for(const p of lvl.keys())VO.loud.set(p,now);for(const[p,t]of VO.loud)if(now-t>450)VO.loud.delete(p);if([...VO.loud.keys()].sort().join()!=was)voGlow()}
- if(now-VO.t2<500)return;VO.t2=now;VO.who.clear();for(const[p,w]of saying('vc',c=>typeof c.s=='string',(c,q)=>({s:c.s,m:!!c.m,u:String(q.u||'').slice(0,24)})))VO.who.set(p,w);
- const here=new Set(NET.room.peers().map(p=>p.peer));if(VO.on&&!VO.hold){VO.net.sync(here);voTell()}posePump(here);
+ if(now-VO.t2<500)return;VO.t2=now;VO.who.clear();for(const[p,w]of saying('vc',c=>typeof c.s=='string',(c,q)=>({s:c.s,m:!!c.m,k:typeof c.k=='string'?c.k.slice(0,200):'',u:String(q.u||'').slice(0,24)})))VO.who.set(p,w);
+ const here=new Set(NET.room.peers().map(p=>p.peer));if(VO.on&&!VO.hold){VO.net.sync(here);farTick();voTell()}posePump(here);
  const sig=[...VO.who].map(([p,w])=>p+w.m).join();if(sig!=VO.sig){VO.sig=sig;voUi()}};
 /* what to show beside player p: null when they are not in voice */
-const voOf=p=>{const q=NET.on?seatPeer(NET.seats.find(s=>s.i==p.id)):'';if(!q)return null;const me=q==NET.me,w=me?VO.on&&{m:!voLive()}:VO.who.get(q);if(!w)return null;const hush=!me&&voQuiet(q),L=VO.links.get(q),wait=!me&&VO.on&&L?.pc.connectionState!='connected',lost=wait&&VO.net.tries.get(q)?.n>1;
+const voOf=p=>{const q=NET.on?seatPeer(NET.seats.find(s=>s.i==p.id)):'';if(!q)return null;const me=q==NET.me,w=me?VO.on&&{m:!voLive()}:VO.who.get(q);if(!w)return null;const hush=!me&&voQuiet(q),L=VO.links.get(q),wait=!me&&VO.on&&L?.pc.connectionState!='connected'&&!farOk(q),lost=wait&&VO.net.tries.get(q)?.n>1;
  return{peer:q,me,m:!!w.m,hush,wait,icon:hush?'spk':'mic',cut:hush||!!w.m,click:VO.on?()=>me?voMute():voHush(q):null,
   tip:me?(w.m?'You are muted':'Your microphone is on'):hush?`${p.name} is silenced for you`:lost?`Cannot reach ${p.name} for voice`:wait?`${p.name} is in voice chat`:w.m?`${p.name} is muted`:`Silence ${p.name} for you`}};
 const voTalks=p=>{const q=NET.on&&VO.on&&seatPeer(NET.seats.find(s=>s.i==p.id));return!!q&&VO.loud.has(q)};
@@ -1359,7 +1387,7 @@ setInterval(()=>{const n=performance.now();if(n-beat<400)return;let t=Math.min((
 
 /* ===== start ===== */
 const hot=self.claude?.hot;hot?.snapshot?.(()=>phase=='play'&&G&&!NET.on?{g:G,view}:{});
-const boot=d=>{$('bres').hidden=!store();demo();netMenu();(async()=>{let r=null;if(self.claude){try{r=await self.claude.use?.('room')}catch(e){}}else try{r=relayHub()}catch(e){}LOBBY=r||null;if(LOBBY){LOBBY.onPeers(lobbyPeers,()=>{LOBBY=null;netMenu()})}netMenu()})();if(d&&d.g){G=d.g;view=d.view|0;resetDie();enter()}document.fonts?.ready.then(()=>{mkLabels();uiDirty=true});if(window.TESTHOOK)window.TESTHOOK({rings,ME,lookOf,lookBits,rndLook,setLook,VO,POSE,poseOf,poseIn,voJoin,voMute,voLeave,voHush,voCan,voOf,frame,update,act,orderDone,get G(){return G},get SH(){return SH},get Q(){return Q},get view(){return view},get msg(){return msg},get dice(){return dice},acts,mine,idle,reach,nb,open,goalNode,aiPlan,start,begin,click,pick,humanRoll,usePerk,get sel(){return sel},set sel(v){sel=v},get cover(){return cover},paths,rolling,canCage,moveCap,NET,netHost,netJoin,netStart,netLeave,stHash,look,get AMB(){return AMB},get AC(){return AC},audio,get LOBBY(){return LOBBY},get note(){return note},netState,get shown(){return shown},cardFace,PERK,pathT,get cur(){return cur},panels:()=>{drawPanels();return PANELS.map(p=>p.c.canvas.toDataURL())},PANELS,WR,FLOATS,get drag(){return drag},netAgain,setWatch,cageAt,cageTargets,birdCall,TRAY,get hands(){return hands},camToggle});requestAnimationFrame(flat)};
+const boot=d=>{$('bres').hidden=!store();demo();netMenu();(async()=>{let r=null;if(self.claude){try{r=await self.claude.use?.('room')}catch(e){}}else try{r=relayHub()}catch(e){}LOBBY=r||null;if(LOBBY){LOBBY.onPeers(lobbyPeers,()=>{LOBBY=null;netMenu()})}netMenu()})();if(d&&d.g){G=d.g;view=d.view|0;resetDie();enter()}document.fonts?.ready.then(()=>{mkLabels();uiDirty=true});if(window.TESTHOOK)window.TESTHOOK({vpack,vunpack,farOk,rings,ME,lookOf,lookBits,rndLook,setLook,VO,POSE,poseOf,poseIn,voJoin,voMute,voLeave,voHush,voCan,voOf,frame,update,act,orderDone,get G(){return G},get SH(){return SH},get Q(){return Q},get view(){return view},get msg(){return msg},get dice(){return dice},acts,mine,idle,reach,nb,open,goalNode,aiPlan,start,begin,click,pick,humanRoll,usePerk,get sel(){return sel},set sel(v){sel=v},get cover(){return cover},paths,rolling,canCage,moveCap,NET,netHost,netJoin,netStart,netLeave,stHash,look,get AMB(){return AMB},get AC(){return AC},audio,get LOBBY(){return LOBBY},get note(){return note},netState,get shown(){return shown},cardFace,PERK,pathT,get cur(){return cur},panels:()=>{drawPanels();return PANELS.map(p=>p.c.canvas.toDataURL())},PANELS,WR,FLOATS,get drag(){return drag},netAgain,setWatch,cageAt,cageTargets,birdCall,TRAY,get hands(){return hands},camToggle});requestAnimationFrame(flat)};
 hot?.ready?hot.ready(boot):boot(hot?.data??{});
 }
 </script><script>
