@@ -1000,7 +1000,8 @@ const peerNet=o=>{const links=new Map,tries=new Map,up=L=>L?.pc.connectionState=
  return{links,tries,up,drop,clear:()=>{for(const L of[...links.values()])drop(L);tries.clear()},
   /* a call or an answer has come in. Only from someone with a seat who takes part too */
   got:async(from,v)=>{const w=o.on()&&o.who.get(from);if(!w||!voSeated(NET.me)||typeof v.i!='string'||typeof v.d!='string'||v.d.length>20000)return;let L=links.get(from);
-   if(v.k=='a'){if(from>NET.me&&L?.id==v.i&&L.pc.signalingState=='have-local-offer')try{await L.pc.setRemoteDescription({type:'answer',sdp:v.d})}catch(e){fail(L)}return}
+   /* the same answer comes once from every relay: only the first counts, a second one would break the connection */
+   if(v.k=='a'){if(from>NET.me&&L?.id==v.i&&!L.ans&&L.pc.signalingState=='have-local-offer')try{L.ans=true;await L.pc.setRemoteDescription({type:'answer',sdp:v.d})}catch(e){fail(L)}return}
    if(v.k!='o'||!(from<NET.me))return;if(L?.id==v.i){if(L.out)send(L);return}if(L)drop(L);
    L=link(from,w.s,v.i);try{await L.pc.setRemoteDescription({type:'offer',sdp:v.d});await o.take?.(L);await ready(L,'a')}catch(e){fail(L)}},
   /* keep exactly the connections that are needed; here: everyone the relays can see */
