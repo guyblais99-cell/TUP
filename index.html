@@ -91,7 +91,7 @@ details{margin-top:12px;max-width:56ch}summary{cursor:pointer;font-weight:700;pa
   <details id="rules"><summary>How to play</summary>
   <h3>Game setup</h3><ul><li>The board tiles are arranged randomly, with the ELEMENT tiles split up.</li><li>Each player receives up to 4 ELEMENT tokens (Wind, Fire, Earth, Water), mixed up and face down.</li><li>Each player receives one Secret Perk card.</li><li>Players begin on the Start corner.</li></ul>
   <h3>Starting the game</h3><ol><li>The player with the highest roll of the dice starts first.</li><li>Look at your first ELEMENT token to see your goal. Only you can see it.</li><li>Roll the dice to find your maximum number of moves.</li><li>Rotate any tile 90 degrees in either direction before moving. A ring marks the tile that was rotated.</li><li>Plan ahead, make your path and move towards your ELEMENT goal.</li><li>When you reach your goal, its token flips up and you take a new Secret Perk card.</li><li>Turns are taken in a clockwise direction.</li></ol>
-  <h3>Rules</h3><ul><li>You may decide not to move on your turn, but you must still rotate a tile.</li><li>You may not immediately reverse the last player’s rotation, unless you have the correct perk card. This only counts for the tile with the ring, the last one turned: once you have turned a different tile, the ring moves there and theirs is free.</li><li>You may exit the board and re-enter at the opposite end if both paths are open. The border does not count as a move.</li><li>Reaching your ELEMENT goal ends your turn, unless you have the correct perk card.</li><li>After your last ELEMENT token is flipped you get 2 perk cards instead of 1.</li><li>Use as many perk cards as you want during your turn.</li></ul>
+  <h3>Rules</h3><ul><li>You may decide not to move on your turn, but you must still rotate a tile.</li><li>You may not immediately reverse the last player’s rotation, unless you have the correct perk card. This only counts for the tile with the ring, the last one turned: once you have turned a different tile, the ring moves there and theirs is free.</li><li>You may exit the board and re-enter at the opposite end if both paths are open. The border does not count as a move.</li><li>Reaching your ELEMENT goal ends your turn, unless you have the correct perk card.</li><li>After your last ELEMENT token is flipped you get 2 perk cards instead of 1.</li><li>Use as many perk cards as you want during your turn. The same card twice counts twice: two Go Through Wall cards take you through two walls, and two Double Move cards let you move three times your roll.</li></ul>
   <h3>Cage</h3><ul><li><b>Rolling a 1:</b> use the cage or move 1 spot.</li><li><b>Rolling a 6:</b> use the cage and move 3 spots, or move all 6 spots.</li><li>You may cage any player on the board, or several players if they are on the same spot.</li><li>If you are caged, rolling a 1 on your turn grants you freedom and you roll again. Otherwise the cage is removed and you skip your turn.</li><li>If both cages are in use, the cage cannot be used.</li><li>If two or more players are in a cage, it stays in use until the last caged player’s turn.</li></ul>
   <h3>Secret Perks</h3><ul id="perklist"></ul>
   <h3>How to win</h3><p>The first player to flip all their ELEMENT tokens and reach the Finish wins!</p>
@@ -202,18 +202,18 @@ const nb=(G,n,o)=>{const r=[];if(n<64){const x=n&7,y=n>>3;for(let d=0;d<4;d++){c
    else{const m=d==0?56+x:d==2?x:d==1?y*8:y*8+7;if(op&&open(G,m,(d+2)%4))r.push([m,0]);else if(o.wall)r.push([m,1]);if(op&&o.border)r.push([64+tileLane(n,d),0]);if(op&&o.fin&&n==0)r.push([FINISH,0])}}}
  else{const k=n-64;if(n==START&&(open(G,63,1)||open(G,63,2)))r.push([63,0]);if(o.border){r.push([64+(k+1)%36,0],[64+(k+35)%36,0]);const l=laneTile(k);if(l&&open(G,l[0],l[1]))r.push([l[0],0])}}
  return r};
-/* every spot reachable within some moves; one wall may be crossed with the perk (layer 1 = wall used).
+/* every spot reachable within some moves; o.wall walls may be crossed, one for each wall card played (u = how many are used so far).
    "One wall" means one blocked step: walls back to back on two tiles, or at both ends of a jump across the board, count once */
 /* a border run only starts from the board: from the Start corner you must step onto the board before walking the edge (b = been on the board) */
 /* tr: this turn's trail (the turn's first spot first). The cost of a spot is the moves used on arriving there: one more than before,
    or, for a spot already on the trail, its place on the trail, because walking back to it gives back every move after it. */
-/* layers: 0 the wall perk is unspent, 1 this path crosses a wall, 2 the trail crossed one earlier (arriving at trail spot o.at). Going back
-   past that crossing, even through the wall itself, unspends the perk; the trail beyond it is then gone, so its spots cost as new ones */
-const reach=(G,from,steps,o,tr)=>{const dist=new Map,ends=new Map,at=o.spent?o.at:0,q=[{n:from,l:o.spent?2:0,b:from<64?1:0,d:tr?tr.length-1:0,p:null}],key=e=>e.n+e.l*128+e.b*512,ow={...o,wall:true},oo={...o,wall:false};dist.set(key(q[0]),q[0].d);
- for(let i=0;i<q.length;i++){const e=q[i],{n,l,b}=e;if(dist.get(key(e))<e.d||n==FINISH&&o.fin&&n!=from)continue;
-  for(const[m,w]of nb(G,n,l==0&&(o.wall||o.spent)||l==2?ow:oo)){if(!b&&n>=64&&m>=64)continue;const back=l==2&&at>0&&n==tr[at]&&m==tr[at-1];if(w&&l&&!back)continue;
-   let ti=tr?tr.indexOf(m):-1;if(o.spent&&l!=2&&ti>=at)ti=-1;const x={n:m,l:back||l==2&&ti>=0&&ti<at?0:w?1:l,b:b||m<64?1:0,d:ti>=0?ti:e.d+1,p:e},k=key(x);if(x.d>steps||dist.has(k)&&dist.get(k)<=x.d)continue;dist.set(k,x.d);q.push(x)}}
- for(const e of q){if(e.n==from||!(e.n<64||e.n==FINISH&&o.fin))continue;const c=ends.get(e.n);if(!c||e.d<c.d||e.d==c.d&&c.l==1&&e.l!=1)ends.set(e.n,e)}
+/* o.at: where the trail crossed walls, as places on it. t is how much of the trail is still behind a path: going back to a spot on it, even
+   through the wall itself, drops everything after that spot and gives back the wall cards spent there */
+const reach=(G,from,steps,o,tr)=>{const dist=new Map,ends=new Map,W=+o.wall||0,at=o.at||[],cnt=i=>at.reduce((s,a)=>s+(a<=i),0),t0=tr?tr.length-1:0,on={...o,wall:W>0},key=e=>e.n+128*(e.b+2*(e.u+8*e.t)),q=[{n:from,u:cnt(t0),b:from<64?1:0,t:t0,d:t0,p:null}];dist.set(key(q[0]),t0);
+ for(let i=0;i<q.length;i++){const e=q[i],{n,u,b,t}=e;if(dist.get(key(e))<e.d||n==FINISH&&o.fin&&n!=from)continue;
+  for(const[m,w]of nb(G,n,on)){if(!b&&n>=64&&m>=64)continue;const j=tr?tr.indexOf(m):-1,back=j>=0&&j<=t,x={n:m,u:back?cnt(j):u+w,b:b||m<64?1:0,t:back?j:t,d:back?j:e.d+1,p:e},k=key(x);
+   if(x.u>W||x.d>steps||dist.has(k)&&dist.get(k)<=x.d)continue;dist.set(k,x.d);q.push(x)}}
+ for(const e of q){if(e.n==from||!(e.n<64||e.n==FINISH&&o.fin))continue;const c=ends.get(e.n);if(!c||e.d<c.d||e.d==c.d&&c.u>e.u)ends.set(e.n,e)}
  return{ends,path(n){const p=[];for(let e=ends.get(n);e;e=e.p)p.unshift(e.n);return p}}};
 /* steps from every spot to a target, for the computer players */
 const distField=(G,goal)=>{const D=new Int16Array(100).fill(999),q=[];if(goal<64){D[goal]=0;q.push(goal)}else if(goal==FINISH&&(open(G,0,0)||open(G,0,3))){D[0]=1;q.push(0)}
@@ -233,11 +233,12 @@ const sshuf=(G,a)=>{for(let i=a.length;i>1;){const j=Math.floor(srnd(G)*i--);[a[
 const layout=()=>{for(let k=0;;k++){const o=shuf(SET.map(([code,el,en])=>({code,el,en,r:Math.floor(Math.random()*4)})));const bad=o.some((t,i)=>t.el&&((i&3)<3&&o[i+1].el||i<12&&o[i+4].el))||o[15].el||o[0].el;if(!bad||k>400)return o}};
 const mkG=(pl,ne)=>{const deck=shuf([...Array(33)].map((_,i)=>i%11)),G={tiles:layout(),pl:pl.map((p,i)=>({...p,id:i,node:START,goals:shuf([1,2,3,4]).slice(0,ne),got:0,perks:[],cage:-1})),cages:[[],[]],locks:[],last:[],deck,disc:[],turn:0,phase:'order',ord:pl.map((_,i)=>i),roll:0,base:0,rots:[],maxRot:1,arm:{},moved:false,win:-1,ne};
  for(const p of G.pl)drawP(G,p,1);return fixG(G)};
-const fixG=G=>{for(const[k,v]of[['rs',Math.random()*2**31|0],['trail',[]],['used',0],['spent',[]],['cageOpt',false],['wallUsed',false],['wallAt',0],['borderUsed',false],['arm',{}],['rots',[]],['last',[]],['locks',[]]])if(G[k]==null)G[k]=v;return G};
+const fixG=G=>{for(const[k,v]of[['rs',Math.random()*2**31|0],['trail',[]],['used',0],['spent',[]],['cageOpt',false],['walls',[]],['borderUsed',false],['arm',{}],['rots',[]],['last',[]],['locks',[]]])if(G[k]==null)G[k]=v;return G};
 const drawP=(G,p,n)=>{for(let i=0;i<n;i++){if(!G.deck.length){G.deck=sshuf(G,G.disc);G.disc=[]}if(G.deck.length)p.perks.push(G.deck.pop())}};
 const goalNode=(G,p)=>{if(p.got>=p.goals.length)return FINISH;const t=G.tiles.findIndex(x=>x.el==p.goals[p.got]),q=G.tiles[t];return nodeOf(t,(q.en+q.r)%4)};
-const moveTot=G=>G.base*(G.arm.double?2:1),trailOf=(G,id)=>G.trail&&G.trail.length?G.trail:[G.pl[id].node],moveReach=(G,id)=>reach(G,G.pl[id].node,moveTot(G),flags(G,id),trailOf(G,id)),canStep=(G,id)=>moveTot(G)-G.used>0||trailOf(G,id).length>1;
-const moveCap=G=>Math.max(0,G.base*(G.arm.double?2:1)-G.used),flags=(G,id)=>{const p=G.pl[id];return{wall:!!G.arm.wall&&!G.wallUsed,spent:!!G.arm.wall&&!!G.wallUsed,at:G.wallAt,border:!!G.arm.border,fin:p.got>=p.goals.length}};
+/* each Double Move card adds the roll once more */
+const times=G=>1+(+G.arm.double||0),moveTot=G=>G.base*times(G),trailOf=(G,id)=>G.trail&&G.trail.length?G.trail:[G.pl[id].node],moveReach=(G,id)=>reach(G,G.pl[id].node,moveTot(G),flags(G,id),trailOf(G,id)),canStep=(G,id)=>moveTot(G)-G.used>0||trailOf(G,id).length>1;
+const moveCap=G=>Math.max(0,moveTot(G)-G.used),flags=(G,id)=>{const p=G.pl[id];return{wall:+G.arm.wall||0,at:G.walls,border:!!G.arm.border,fin:p.got>=p.goals.length}};
 const freeSlot=G=>G.cages.findIndex(c=>!c.length);
 const cageTargets=(G,id)=>[...new Set(G.pl.filter(q=>q.id!=id&&q.node<64&&q.cage<0).map(q=>q.node))];
 /* the cage takes every rival on the chosen spot; others elsewhere on the same tile stay free */
@@ -247,16 +248,16 @@ const freeP=(G,id)=>{const p=G.pl[id],s=p.cage;if(s>=0){G.cages[s]=G.cages[s].fi
 const take=(G,p,t)=>{p.perks.splice(p.perks.indexOf(t),1);G.disc.push(t)};
 const rotNode=(n,t,d)=>n<64&&tileOf(n)==t?nodeOf(t,(cornerOf(n)+d+4)%4):n;
 const rotate=(G,t,d)=>{const q=G.tiles[t];q.r=(q.r+d+4)%4;for(const p of G.pl)p.node=rotNode(p.node,t,d);if(G.trail&&G.trail.length)G.trail=G.trail.map(n=>rotNode(n,t,d))};
-/* every turn is a quarter turn. The 180° card adds a second quarter to a tile already turned, the same way (h marks it); Rotate Extra
+/* every turn is a quarter turn. Each 180° card adds a second quarter to a tile already turned, the same way (h marks it); Rotate Extra
    Tile adds one more turn of any tile, the same one included. What counts for "do not reverse the last player" is where a tile ends up */
 const netTurn=(L,t)=>L.reduce((s,r)=>r.t==t?s+r.d:s,0)&3,/* the ring protects the last player's tile until this player turns a different one: then the ring has moved on */
  undoes=(G,t,d)=>{const l=netTurn(G.last,t);return l>0&&!G.rots.some(r=>r.t!=t)&&(l+netTurn(G.rots,t)+d&3)==0},banned=(G,t,d)=>!G.arm.rev&&undoes(G,t,d);
-const slots=G=>G.rots.filter(r=>!r.h).length,halfOn=(G,t,d)=>!!G.arm.r180&&!G.rots.some(r=>r.h)&&G.rots.some(r=>r.t==t&&r.d==d);
+const slots=G=>G.rots.filter(r=>!r.h).length,halves=G=>G.rots.length-slots(G),halfOn=(G,t,d)=>halves(G)<(+G.arm.r180||0)&&G.rots.reduce((s,r)=>r.t==t&&r.d==d?s+(r.h?-1:1):s,0)>0;
 const canRot=(G,id,t,d)=>G.turn==id&&G.phase=='turn'&&t>=0&&t<16&&(d==1||d==-1)&&(slots(G)<G.maxRot||halfOn(G,t,d))&&!G.locks.some(l=>l.t==t)&&!banned(G,t,d);
 const canTurn=(G,id,t)=>canRot(G,id,t,1)||canRot(G,id,t,-1),anyTurn=(G,id)=>G.tiles.some((_,t)=>canTurn(G,id,t)),armed=(G,o)=>({...G,arm:{...G.arm,...o}});
-const newTurn=G=>{G.trail=[];G.phase='roll';G.roll=0;G.base=0;G.used=0;G.rots=[];G.maxRot=1;G.arm={};G.moved=false;G.cageOpt=false;G.wallUsed=false;G.wallAt=0;G.borderUsed=false;G.spent=[];G.locks=G.locks.filter(l=>l.by!=G.turn);for(const q of G.pl){delete q.plan;delete q.cd}};
+const newTurn=G=>{G.trail=[];G.phase='roll';G.roll=0;G.base=0;G.used=0;G.rots=[];G.maxRot=1;G.arm={};G.moved=false;G.cageOpt=false;G.walls=[];G.borderUsed=false;G.spent=[];G.locks=G.locks.filter(l=>l.by!=G.turn);for(const q of G.pl){delete q.plan;delete q.cd}};
 /* movement and turning perks that were played but never needed go back to the player's hand */
-const refund=G=>{const p=G.pl[G.turn],back=[];let spare=G.maxRot-slots(G);for(const t of G.spent||[])if(t==P_DOUBLE&&G.used<=G.base||t==P_WALL&&!G.wallUsed||t==P_BORDER&&!G.borderUsed||t==P_XTILE&&spare-->0||t==P_180&&!G.rots.some(r=>r.h)){const i=G.disc.lastIndexOf(t);if(i>=0)G.disc.splice(i,1);p.perks.push(t);back.push(t)}return back};
+const refund=G=>{const p=G.pl[G.turn],back=[];const a=G.arm;let xt=G.maxRot-slots(G),half=(+a.r180||0)-halves(G),wall=(+a.wall||0)-G.walls.length,dbl=(+a.double||0)-(G.base>0?Math.max(0,Math.ceil(G.used/G.base)-1):0);for(const t of G.spent||[])if(t==P_DOUBLE&&dbl-->0||t==P_WALL&&wall-->0||t==P_BORDER&&!G.borderUsed||t==P_XTILE&&xt-->0||t==P_180&&half-->0){const i=G.disc.lastIndexOf(t);if(i>=0)G.disc.splice(i,1);p.perks.push(t);back.push(t)}return back};
 /* where this turn's rotations have left the tiles, one entry per tile, the latest last; a tile turned back again is not in it */
 const turned=G=>[...new Set(G.rots.map(r=>r.t).reverse())].reverse().map(t=>({t,d:[0,1,2,-1][netTurn(G.rots,t)],by:G.turn})).filter(l=>l.d);
 /* there is one ring: it goes onto a tile as soon as that is turned, and stays on the last one turned */
@@ -266,7 +267,7 @@ const afterRoll=(G,v)=>{G.base=v;G.phase='turn';G.cageOpt=v==1||v==6};
 /* a 1 lets you cage instead of moving; a 6 lets you cage as long as you have not moved more than 3 */
 const canCage=(G,id)=>G.turn==id&&G.phase=='turn'&&G.cageOpt&&(G.roll==1?G.used==0:G.used<=3)&&freeSlot(G)>=0&&cageTargets(G,id).length>0;
 const usable=(G,id,t)=>{if(G.turn!=id||G.win>=0)return false;const ph=G.phase,a=G.arm,pre=ph=='roll'&&G.pl[id].cage<0||ph=='turn';
- switch(t){case P_ESC:return ph=='escape';case P_180:return ph=='turn'&&!a.r180&&anyTurn(armed(G,{r180:1}),id);case P_WALL:return pre&&!a.wall;case P_BORDER:return pre&&!a.border;case P_DOUBLE:return pre&&!a.double;
+ switch(t){case P_ESC:return ph=='escape';case P_180:return ph=='turn'&&anyTurn(armed(G,{r180:(+a.r180||0)+1}),id);case P_WALL:return pre;case P_BORDER:return pre&&!a.border;case P_DOUBLE:return pre;/* the same card twice counts twice; a second Move Along Border would add nothing */
  case P_CAGE:return pre&&freeSlot(G)>=0&&cageTargets(G,id).length>0;case P_REV:return ph=='turn'&&!a.rev&&G.last.length>0&&anyTurn(armed(G,{rev:1}),id);case P_EXTRA:return ph=='extra'||ph=='turn'&&G.rots.length>0;case P_XTILE:return ph=='turn';case P_LOCK:return pre&&G.locks.length<16;default:return false}};
 /* one move by one player; every change is recorded as an event to be played out on screen */
 const actG=(id,a,force)=>{if(!G||G.win>=0||!force&&!idle()||G.turn!=id||G.phase=='order')return false;fixG(G);const p=G.pl[id],evs=[],E=e=>evs.push({ev:e,g:clone(G)});
@@ -282,16 +283,16 @@ const actG=(id,a,force)=>{if(!G||G.win>=0||!force&&!idle()||G.turn!=id||G.phase=
  case 'perk':{const t=a.t|0;if(!p.perks.includes(t)||!usable(G,id,t))return false;
   if(t==P_CAGE){if(freeSlot(G)<0||!cageTargets(G,id).includes(a.n))return false;take(G,p,t);E({k:'perk',id,t});E(cageAt(G,id,a.n));break}
   if(t==P_LOCK){if(!(a.n>=0&&a.n<16)||G.locks.some(l=>l.t==a.n))return false;take(G,p,t);G.locks.push({t:a.n,by:id});E({k:'perk',id,t,n:a.n});break}
-  take(G,p,t);if(t==P_EXTRA){E({k:'perk',id,t});E(endTurn(G,true));break}const A=G.arm;if(t==P_180)A.r180=1;if(t==P_WALL)A.wall=1;if(t==P_BORDER)A.border=1;if(t==P_DOUBLE)A.double=1;if(t==P_REV)A.rev=1;if(t==P_XTILE)G.maxRot++;if([P_DOUBLE,P_WALL,P_BORDER,P_XTILE,P_180].includes(t))G.spent.push(t);E({k:'perk',id,t});break}
+  take(G,p,t);if(t==P_EXTRA){E({k:'perk',id,t});E(endTurn(G,true));break}const A=G.arm;if(t==P_180)A.r180=(+A.r180||0)+1;if(t==P_WALL)A.wall=(+A.wall||0)+1;if(t==P_BORDER)A.border=1;if(t==P_DOUBLE)A.double=(+A.double||0)+1;if(t==P_REV)A.rev=1;if(t==P_XTILE)G.maxRot++;if([P_DOUBLE,P_WALL,P_BORDER,P_XTILE,P_180].includes(t))G.spent.push(t);E({k:'perk',id,t});break}
  case 'rot':{const t=a.t|0,d=a.d|0;if(!canRot(G,id,t,d))return false;const h=halfOn(G,t,d)?{h:1}:{};rotate(G,t,d);G.rots.push({t,d,by:id,...h});E({k:'rot',t,d,id});break}
  case 'undo':{if(G.phase!='turn'||G.moved||!G.rots.length)return false;const r=G.rots.pop(),d=r.d==2?2:-r.d;rotate(G,r.t,d);E({k:'rot',t:r.t,d,id,undo:1});break}
  case 'move':{if(G.phase!='turn'||!G.rots.length||!canStep(G,id))return false;const n=a.n|0,R=moveReach(G,id);if(!R.ends.has(n))return false;
   /* moving is step by step: walking onto your element stops you there */
   let path=R.path(n);const gn=goalNode(G,p),gi=gn<64?path.indexOf(gn):-1;if(gi>0)path=path.slice(0,gi+1);const to=path[path.length-1],e={k:'move',id,path,got:0,drew:0};
   /* a perk counts as used only while the trail still needs it: stepping back over the wall, or off the border, unspends it */
-  {const T=trailOf(G,id).slice();for(let j=1;j<path.length;j++){const x=path[j-1],y=path[j],thru=x<64&&y<64&&!nb(G,x,{}).some(m=>m[0]==y),back=G.wallUsed&&G.wallAt>0&&T[G.wallAt]==x&&T[G.wallAt-1]==y,i=T.indexOf(y);
-    if(i>=0)T.length=i+1;else T.push(y);if(G.wallUsed&&T.length<=G.wallAt){G.wallUsed=false;G.wallAt=0}if(thru&&!back){G.wallUsed=true;G.wallAt=T.length-1}}
-   G.trail=T;G.used=T.length-1;G.borderUsed=T.slice(1).some(y=>y>=64&&y!=FINISH)}p.node=to;G.moved=true;
+  {const T=trailOf(G,id).slice();let X=G.walls.slice();for(let j=1;j<path.length;j++){const x=path[j-1],y=path[j],thru=x<64&&y<64&&!nb(G,x,{}).some(m=>m[0]==y),i=T.indexOf(y);
+    if(i>=0){T.length=i+1;X=X.filter(a=>a<=i)}else{T.push(y);if(thru)X.push(T.length-1)}}
+   G.trail=T;G.walls=X;G.used=T.length-1;G.borderUsed=T.slice(1).some(y=>y>=64&&y!=FINISH)}p.node=to;G.moved=true;
   if(to==FINISH){G.win=id;G.phase='over';e.fin=1;E(e);break}
   if(to==gn){const had=p.perks.includes(P_EXTRA);e.got=p.goals[p.got];p.got++;e.drew=p.got==p.goals.length?2:1;drawP(G,p,e.drew);if(had){G.phase='extra';E(e)}else{E(e);E(endTurn(G))}break}
   E(e);break}
@@ -316,14 +317,14 @@ const bestRot=(G,id,mv,o,c180,cRev,second)=>{let best=null;for(let t=0;t<16;t++)
 const aiPlan=(G,id)=>{const p=G.pl[id],has=t=>p.perks.includes(t),st=[];
  const tg=cageTargets(G,id);if(has(P_CAGE)&&freeSlot(G)>=0&&tg.length){const me=p.got,lead=tg.map(n=>[n,Math.max(...onSpot(G,id,n).map(q=>q.got))]).sort((a,b)=>b[1]-a[1])[0];if(lead[1]>me||lead[1]>=G.ne-1||Math.random()<.25)st.push({a:'perk',t:P_CAGE,n:lead[0]})}
  const base=G.base,opts=[[{},0,null]];if(has(P_DOUBLE)&&!G.arm.double)opts.push([{},1,P_DOUBLE]);if(has(P_WALL)&&!G.arm.wall)opts.push([{wall:1},0,P_WALL]);if(has(P_BORDER)&&!G.arm.border)opts.push([{border:1},0,P_BORDER]);
- let pick=null;for(const[o,dbl,perk]of opts){const mv=Math.max(0,base*((G.arm.double||dbl)?2:1)-G.used),f={wall:o.wall||G.arm.wall,border:o.border||G.arm.border},b=bestRot(G,id,mv,f,has(P_180)||G.arm.r180,has(P_REV),has(P_XTILE)&&G.maxRot<2);if(!b)continue;const sc=b.sc+(perk!=null&&b.sc>0?1.6:0);if(!pick||sc<pick.sc)pick={...b,sc,perk}}
+ let pick=null;for(const[o,dbl,perk]of opts){const mv=Math.max(0,base*(times(G)+dbl)-G.used),f={wall:o.wall||G.arm.wall,border:o.border||G.arm.border},b=bestRot(G,id,mv,f,has(P_180)||G.arm.r180,has(P_REV),has(P_XTILE)&&G.maxRot<2);if(!b)continue;const sc=b.sc+(perk!=null&&b.sc>0?1.6:0);if(!pick||sc<pick.sc)pick={...b,sc,perk}}
  if(!pick)return[...st,{a:'end'}];
  if(pick.perk!=null)st.push({a:'perk',t:pick.perk});if(pick.u180&&!G.arm.r180)st.push({a:'perk',t:P_180});if(pick.uRev&&!G.arm.rev)st.push({a:'perk',t:P_REV});if(pick.x2)st.push({a:'perk',t:P_XTILE});
  for(const r of pick.rots){if(r.d!=2){st.push({a:'rot',t:r.t,d:r.d});continue}const d=undoes(G,r.t,1)?-1:1;st.push({a:'rot',t:r.t,d},{a:'rot',t:r.t,d})}
  if(has(P_LOCK)&&pick.sc>0&&Math.random()<.5){const gt=tileOf(goalNode(pick.H,pick.H.pl[id]));if(gt>=0&&gt<16&&!G.locks.some(l=>l.t==gt))st.push({a:'perk',t:P_LOCK,n:gt})}
  if(pick.m>=0)st.push({a:'move',n:pick.m});st.push(pick.sc>0&&has(P_EXTRA)?{a:'perk',t:P_EXTRA}:{a:'end'});return st};
 const aiCage=(G,id)=>{const p=G.pl[id],tg=cageTargets(G,id);if(!tg.length)return null;const lead=tg.map(n=>[n,Math.max(...onSpot(G,id,n).map(q=>q.got))]).sort((a,b)=>b[1]-a[1])[0],c={a:'cage',n:lead[0]};
- const f={wall:G.arm.wall,border:G.arm.border},k=G.arm.double?2:1,a=bestRot(G,id,(G.roll==1?0:3)*k,f,false,false,false),b=bestRot(G,id,G.roll*k,f,false,false,false);
+ const f={wall:G.arm.wall,border:G.arm.border},k=times(G),a=bestRot(G,id,(G.roll==1?0:3)*k,f,false,false,false),b=bestRot(G,id,G.roll*k,f,false,false,false);
  if(G.roll==1)return b&&b.sc==0?null:c;if(a&&a.sc==0)return c;if(b&&b.sc==0)return null;return lead[1]>=p.got&&(!a||!b||a.sc-b.sc<3)?c:null};
 
 /* ===== sound, all made on the fly ===== */
@@ -739,7 +740,7 @@ const pick=(o,d)=>{const r={};for(const h of handles()){const t=dot(sub(h.p,o),d
  const t=(BY-o[1])/d[1];if(!(t>0))return null;const x=o[0]+d[0]*t,z=o[2]+d[2]*t;r.t=t;r.p=[x,BY,z];
  if(Math.abs(x)<HB&&Math.abs(z)<HB){const gx=Math.floor((x+HB)/(TS/2)),gy=Math.floor((z+HB)/(TS/2));r.n=clamp(gy,0,7)*8+clamp(gx,0,7);r.tile=tileOf(r.n)}
  else{let bk=-1,bd=.05;for(let k=0;k<36;k++){const q=ringXZ(k),dd=Math.hypot(q[0]-x,q[1]-z);if(dd<bd){bd=dd;bk=k}}if(bk>=0)r.n=64+bk;if(x>TRAY.x-TRAY.w/2-.02&&x<TRAY.x+TRAY.w/2+.02&&z>TRAY.z-TRAY.d/2-.02&&z<TRAY.z+TRAY.d/2+.02)r.tray=1}return r};
-const paths=()=>{if(!mine()||G.phase!='turn'||!G.rots.length||!canStep(G,view)||mode)return null;const p=cp(),k=[G.turn,p.node,moveCap(G),G.wallUsed,JSON.stringify(G.arm),G.tiles.map(t=>t.r).join(''),trailOf(G,view).join(',')].join(':');if(k!=bestKey){bestKey=k;best=moveReach(G,view)}return best};
+const paths=()=>{if(!mine()||G.phase!='turn'||!G.rots.length||!canStep(G,view)||mode)return null;const p=cp(),k=[G.turn,p.node,moveCap(G),G.walls.join('-'),JSON.stringify(G.arm),G.tiles.map(t=>t.r).join(''),trailOf(G,view).join(',')].join(':');if(k!=bestKey){bestKey=k;best=moveReach(G,view)}return best};
 let hov={};const hover=h=>{hov=h||{}};
 const BACK='The last player turned this tile, so you cannot turn it straight back.';
 const click=h=>{audio();if(!h||!mine())return;
