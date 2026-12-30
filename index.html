@@ -853,8 +853,12 @@ const clean=s=>String(s??'').replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u200b-\u
 /* on a guest's page it is only your move once every move the host has sent is shown and your last request has an answer */
 const netMine=()=>!NET.on||!NET.started||view==NET.seat&&(NET.host||!NET.lostT&&!NET.resync&&!NET.pend&&!NET.buf.has(NET.ai+1)&&!NET.busy);
 const netLog=e=>{if(!NET.on||!NET.host||!NET.started||phase!='play')return;NET.tail.push(JSON.parse(JSON.stringify(e)));NET.n++;NET.dirty=true};
-const applyE=e=>{if(e[0]=='a')return actG(e[1],e[2],true);if(e[0]=='o'){orderDone(e[1].map(v=>clamp(v|0,1,6)));return true}if(e[0]=='h'){const p=G.pl[e[1]];if(p){p.human=!!e[2];uiDirty=true}return true}return false};
-const netHuman=(s,v)=>{const p=G?.pl[s];if(!p||p.human==v)return;p.human=v;delete p.plan;netLog(['h',s,v?1:0]);uiDirty=true};
+const applyE=e=>{if(e[0]=='a')return actG(e[1],e[2],true);if(e[0]=='o'){orderDone(e[1].map(v=>clamp(v|0,1,6)));return true}if(e[0]=='h'){const p=G.pl[e[1]];if(p){p.human=!!e[2];setName(e[1],e[3]);uiDirty=true}return true}return false};
+/* a seat changes hands: v says whether a person has it now, and n is the new player's name. The name also goes into the copies still being shown */
+const setName=(i,n)=>{n=clean(n);if(n)for(const g of[G,SH,cur?.g,...Q.map(q=>q.g)])if(g?.pl[i])g.pl[i].name=n};
+const netHuman=(s,v,n)=>{const p=G?.pl[s];if(!p||p.human==v&&(!n||p.name==n))return;p.human=v;setName(s,n);delete p.plan;netLog(['h',s,v?1:0,...(n?[n]:[])]);uiDirty=true};
+/* the name a player asks for; "You" is only what the box says before a name is typed */
+const askName=(n,other)=>{n=clean(n);return!n||n=='You'?other:n};
 /* the host */
 const hostPub=()=>{NET.dirty=false;if(!NET.room)return;const h={c:NET.code,t:NET.term,o:NET.opt,st:NET.started?1:0,se:NET.seats.map(s=>({r:s.r,c:s.c,k:s.k,n:s.n||'',p:s.p||'',i:s.i??-1,b:s.k=='h'?s.b=ME.n:s.b,...(s.aw?{a:1}:{})}))},ack=[...NET.ack].filter(([p])=>NET.seats.some(s=>s.p==p));
  let g=null;if(NET.started){g={k:NET.k,hk:NET.hk,st:NET.st,a:NET.tail};if(NET.fix||new TextEncoder().encode(JSON.stringify({h,g,ack})).length>3000){NET.fix=false;NET.st=netState(G);NET.k=NET.n;NET.hk=hashS(JSON.stringify(NET.st));NET.tail=[];g={k:NET.k,hk:NET.hk,st:NET.st,a:[]}}}
@@ -879,8 +883,8 @@ const hostPeers=ch=>{if(!NET.on||!NET.host)return;const ps=ch.peers;NET.me=ps.fi
  for(const p of ps){if(p.sameTab||p.kind!='viewer')continue;const pr=p.presence||{};if(pr.j!=NET.code)continue;let s=NET.seats.find(s=>s.k=='p'&&s.p==p.peer);const u=String(pr.u||'').slice(0,24);if(s){if(u)s.u=u;if(s.aw)seatBack(s)}
   /* the same player on a reloaded page: a new peer, but the same u */
   else if(u&&(s=NET.seats.find(x=>x.k=='p'&&x.aw&&x.u==u))){s.p=p.peer;seatBack(s)}
-  if(!s){{const free=NET.seats.filter(x=>x.k==(NET.started?'w':'o'));s=free.find(x=>u&&x.u==u)||free.find(x=>x.wp==p.peer)||free.find(x=>!x.u)||free[0]}if(s)s.u=u;if(s){s.k='p';s.p=p.peer;if(NET.started)netHuman(s.i,true);else s.n=clean(pr.nm)||CN[s.c];s.cl=null;NET.dirty=true}}
-  if(!s)continue;if(okLook(pr.bd)&&s.b!==pr.bd){s.b=pr.bd;NET.dirty=true}const nm=clean(pr.nm)||CN[s.c];if(!NET.started&&s.n!=nm){s.n=nm;NET.dirty=true}
+  if(!s){{const free=NET.seats.filter(x=>x.k==(NET.started?'w':'o'));s=free.find(x=>u&&x.u==u)||free.find(x=>x.wp==p.peer)||free.find(x=>!x.u)||free[0]}if(s)s.u=u;if(s){s.k='p';s.p=p.peer;s.n=askName(pr.nm,'Guest');if(NET.started)netHuman(s.i,true,s.n);s.cl=null;NET.dirty=true}}
+  if(!s)continue;if(okLook(pr.bd)&&s.b!==pr.bd){s.b=pr.bd;NET.dirty=true}const nm=askName(pr.nm,'Guest');if(!NET.started&&s.n!=nm){s.n=nm;NET.dirty=true}
   if(!NET.started&&okC(pr.cl)&&pr.cl!=s.c&&s.cl!==pr.cl){s.cl=pr.cl;if(netColour(s,pr.cl))NET.dirty=true}
   const rq=pr.rq;if(rq&&typeof rq=='object'&&typeof rq.n=='number'&&rq.n>(NET.seen.get(p.peer)||0)&&rq.a&&typeof rq.a=='object'&&typeof rq.a.a=='string'){NET.seen.set(p.peer,rq.n);if(NET.started)NET.inbox.push({peer:p.peer,n:rq.n,seat:s.i,a:rq.a});else{NET.ack.set(p.peer,rq.n);NET.dirty=true}}}
  netMenu()};
@@ -896,7 +900,7 @@ const hostPump=()=>{const now=Date.now(),gap=NET.hb?now-NET.hb:0;NET.hb=now;for(
 const isOpen=()=>NET.opt?.[2]=='1';
 const netHost=async lobby=>{if(!LOBBY||NET.on)return;audio();lobby=lobby===true;hostAsk=false;if(LOBBY.connected&&!LOBBY.connected())return netSay('Still connecting to online play. Check the internet and try again in a moment.');const kind={Person:'o',Computer:'a',Empty:''};
  if(!lobby&&$('k0').value!='Person')return netSay('Set the first row to Person. That seat is yours.');
- const rows=PC.map((c,i)=>({r:i,c,k:i==0?'h':lobby?'o':kind[$('k'+i).value],n:i==0?clean($('n0').value)||'Host':!lobby&&$('k'+i).value=='Computer'?clean($('n'+i).value)||CN[c]:''})).filter(s=>s.k);
+ const rows=PC.map((c,i)=>({r:i,c,k:i==0?'h':lobby?'o':kind[$('k'+i).value],n:i==0?askName($('n0').value,'Host'):!lobby&&$('k'+i).value=='Computer'?clean($('n'+i).value)||CN[c]:''})).filter(s=>s.k);
  if(!rows.some(s=>s.k=='o'))return netSay('Set at least one more row to Person: that is a seat for a friend.');
  const code=(Math.random().toString(36).slice(2)+'000000').slice(0,6);netSay('Opening your game…');let room;
  try{room=await LOBBY.join('tup-'+code)}catch(e){return netSay('Could not open an online game right now. Try again in a moment.')}
@@ -961,7 +965,7 @@ const netDemote=()=>{Object.assign(NET,{host:false,heir:false,gen:NET.gen+1,busy
 const netJoin=async code=>{if(!LOBBY||NET.on||!/^[a-z0-9]{1,12}$/.test(code))return;audio();if(code!=lastGame())newLook();netSay('Joining…');let room;
  try{room=await LOBBY.join('tup-'+code)}catch(e){return netSay('Could not join that game.')}
  netReset();Object.assign(NET,{on:true,host:false,code,room,back:lastGame()==code});netSay('');const gen=NET.gen;
- room.presence({j:code,nm:clean($('n0').value)||'Guest',u:UID,bd:ME.n}).catch(()=>{});room.onPeers(netPeers,()=>netEnd('The connection to online play was lost.'));netMenu();
+ room.presence({j:code,nm:askName($('n0').value,'Guest'),u:UID,bd:ME.n}).catch(()=>{});room.onPeers(netPeers,()=>netEnd('The connection to online play was lost.'));netMenu();
  setTimeout(()=>{if(NET.on&&NET.gen==gen&&!NET.hostPeer)netEnd('That game has closed.')},9000)};
 const netLeave=()=>{if(!NET.on)return;voLeave();VO.who.clear();VO.sig='';poseOff();const r=NET.room,was=NET.host;netReset();r?.leave().catch(()=>{});if(was)LOBBY?.presence({gm:null}).catch(()=>{});netMenu()};
 const netEnd=t=>{const p=phase=='play';netLeave();if(p)toMenu();netSay(t)};
