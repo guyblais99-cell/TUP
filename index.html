@@ -57,7 +57,7 @@ button:disabled{opacity:.45;cursor:default}
 .pawnc{width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;border:3px solid #ffffffb0}.pawnc:disabled{opacity:.75}
 .sw{display:flex;flex-wrap:wrap;gap:8px;padding:8px 0}.sw button{width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;border:3px solid #ffffff40}.sw button[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 3px var(--sun)}.sw button:disabled{opacity:.22}#rows .sw{grid-column:1/-1}
 #menu :is(input,select){height:44px;border:0;border-radius:12px;padding:0 12px;background:var(--cream);color:var(--ink);width:100%;font-size:16px}
-.opt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-bottom:14px}.opt label{display:block;font-weight:700}
+.opt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-bottom:14px}.opt label{display:block;font-weight:700}.opt .wide{grid-column:1/-1}
 .go{display:flex;flex-wrap:wrap;gap:9px;margin-bottom:10px}.go button{font-size:18px;min-height:54px}
 #bvr{background:var(--coral);color:#2a0a02}#bplay{background:var(--sun)}
 #vrnote{font-size:15px;opacity:.9}
@@ -83,7 +83,7 @@ details{margin-top:12px;max-width:56ch}summary{cursor:pointer;font-weight:700;pa
   <p>Four elements lie hidden in a board of turning tiles. Roll the die, turn a tile to open a path, and collect every element before racing to the finish.</p>
   <p id="colhint">Tap a coloured circle to choose that player’s pawn colour.</p>
   <div id="rows"></div>
-  <div class="opt"><label>Elements to collect<select id="oel"><option value="2">2, quick</option><option value="3">3</option><option value="4" selected>4, full game</option></select></label><label>Scene<select id="oenv"></select></label></div>
+  <div class="opt"><label class="wide">Your character in VR<select id="osex"><option value="1">Female</option><option value="0">Male</option></select></label><label>Elements to collect<select id="oel"><option value="2">2, quick</option><option value="3">3</option><option value="4" selected>4, full game</option></select></label><label>Scene<select id="oenv"></select></label></div>
   <div class="go"><button id="bvr" disabled>Enter VR</button><button id="bplay">Play on this screen</button><button id="bhost" hidden>Host online game</button><button id="bmus2" class="mus">Music on</button><button id="bres" hidden>Continue saved game</button><button id="binst" class="mus" hidden>Install app</button></div>
   <p id="insthow" role="status" hidden>To install on iPhone or iPad: open the browser’s Share menu, then choose “Add to Home Screen”.</p>
   <div id="net" hidden></div>
@@ -584,11 +584,26 @@ setEnv(Math.max(0,ENVS.findIndex(e=>{try{return e.k==localStorage.tupScene}catch
 /* ===== the people round the table =====
    A body sits on every stool but your own, in its pawn's colour; computer players are little robots. They are measured in metres
    from the foot of the stool, facing -z (the board). A body is a chest, a head and two arms bent at the elbow to reach a hand's target. */
-const SKIN=[0xf2c9a4,0x8d5a3a,0xd9a06f,0x5e3b28,0xeab98f,0xb97a4e],HAIR=[0x3a2417,0x14110f,0x7a4a22,0x1d1512,0xc9953f,0x4a2b1a],UA=.27,FA=.25;
-const chestM=mesh(m=>{m.at(S(1,1,.72));m.cyl(0,.45,0,.155,.14,.1,16,0x33404d).cyl(0,.53,0,.142,.178,.3,18,0,4).ball(0,.83,0,.178,.085,.17,0,4,18,8);m.at();for(const q of[-1,1])m.ball(q*.18,.845,0,.062,.06,.062,0,4,12,8)}),legsM=mesh(m=>{m.at(S(1,1,.72)).cyl(0,.44,0,.15,.156,.1,16,0x33404d).at();for(const q of[-1,1]){const H=[q*.085,.5,-.02],K=[q*.1,.5,-.33],A=[q*.1,.07,-.29],l=(a,b,r,s,c)=>{const d=sub(b,a);m.at(T(...a),alignY(d)).cyl(0,0,0,r,s,Math.hypot(...d),12,c).at()};l(H,K,.078,.06,0x33404d);m.ball(...K,.06,.06,.06,0x33404d,0,10,7);l(K,A,.055,.042,0x33404d);m.ball(q*.1,.045,-.34,.048,.045,.105,0x5a3a28,0,10,6)}});
-const headMs=SKIN.map((k,i)=>mesh(m=>{const h=HAIR[i];m.cyl(0,-.03,0,.05,.045,.1,12,k).ball(0,.17,0,.092,.115,.1,k,0,18,12).ball(0,.155,-.1,.014,.017,.016,k,0,8,6);for(const q of[-1,1]){m.ball(q*.092,.165,.005,.014,.026,.02,k,0,8,6).ball(q*.036,.185,-.088,.0155,.017,.011,0xffffff,1,10,7).ball(q*.036,.185,-.096,.0085,.0105,.007,0x1b1714,1,8,6);m.at(T(q*.036,.212,-.093),RZ(q*-.12)).cbox(0,0,0,.034,.007,.008,0,h).at()}
-  m.at(T(0,.128,-.088),RX(.25),RZ(Math.PI)).torus(.026,.0042,0x9c4038,0,9,5,.5).at();
-  m.ball(0,.205,.018,.1,.1,.1,h,0,18,9);if(i%3==0)m.ball(0,.13,.06,.1,.13,.065,h,0,14,9);if(i%3==1)m.ball(0,.31,.03,.045,.042,.045,h,0,12,8);if(i==2||i==5)m.ball(0,.095,-.052,.07,.055,.05,h,0,14,8);if(i==4){m.ball(0,.2,.11,.035,.035,.035,h,0,10,7).ball(0,.11,.135,.03,.09,.03,h,0,10,8)}}));
+const SKIN=[0xf2c9a4,0x8d5a3a,0xd9a06f,0x5e3b28,0xeab98f,0xb97a4e],HAIR=[0x3a2417,0x14110f,0x7a4a22,0x5b2f1c,0xc9953f,0x9c4a22,0x8b8781],EYES=[0x1b1714,0x4a2c16,0x2f5f86,0x3d6b45],UA=.27,FA=.25;
+const chestMs=[0,1].map(f=>mesh(m=>{m.at(S(1,1,.72));if(f)m.cyl(0,.45,0,.152,.128,.1,16,0x33404d).cyl(0,.53,0,.13,.124,.07,20,0,4).cyl(0,.6,0,.124,.148,.12,20,0,4).cyl(0,.72,0,.148,.158,.11,20,0,4).ball(0,.83,0,.158,.075,.152,0,4,20,8);else m.cyl(0,.45,0,.155,.14,.1,16,0x33404d).cyl(0,.53,0,.142,.178,.3,18,0,4).ball(0,.83,0,.178,.085,.17,0,4,18,8);m.at();for(const q of[-1,1])m.ball(q*(f?.158:.18),.845,0,f?.054:.062,f?.053:.06,f?.055:.062,0,4,12,8)})),legsM=mesh(m=>{m.at(S(1,1,.72)).cyl(0,.44,0,.15,.156,.1,16,0x33404d).at();for(const q of[-1,1]){const H=[q*.085,.5,-.02],K=[q*.1,.5,-.33],A=[q*.1,.07,-.29],l=(a,b,r,s,c)=>{const d=sub(b,a);m.at(T(...a),alignY(d)).cyl(0,0,0,r,s,Math.hypot(...d),12,c).at()};l(H,K,.078,.06,0x33404d);m.ball(...K,.06,.06,.06,0x33404d,0,10,7);l(K,A,.055,.042,0x33404d);m.ball(q*.1,.045,-.34,.048,.045,.105,0x5a3a28,0,10,6)}});
+/* A person's look is one number: the lowest bit is 1 for female, and the rest picks skin, eyes, face, hair, beard and glasses. The parts are
+   built the first time someone at the table has them. Hair, brows and beards take their colour when drawn */
+const lookBits=n=>{let r=n>>1;const t=k=>{const v=r%k;r=r/k|0;return v},f=n&1;return{f,skin:t(6),hair:HAIR[t(7)],style:t(6),face:t(3),eye:t(4),beard:f?0:[0,0,1,2][t(4)],specs:t(5)==0}},LOOKN=60480;/* 6*7*6*3*4*4*5 */
+const memo=(f,c={})=>(...a)=>c[a]??=f(...a);
+const headM=memo((f,skin,face,eye)=>mesh(m=>{const k=SKIN[skin],w=[.092,.086,.097][face]*(f?.96:1);m.cyl(0,-.03,0,f?.042:.05,f?.039:.045,.1,12,k).ball(0,.17,0,w,.115,.1,k,0,18,12);
+  if(!f)m.ball(0,.104,-.012,w*.76,.052,.07,k,0,18,12);
+  m.ball(0,.155,-.1,f?.011:.015,f?.013:.018,f?.013:.017,k,0,8,6);for(const q of[-1,1]){m.ball(q*w,.165,.005,.014,.026,.02,k,0,8,6).ball(q*.036,.185,-.088,f?.017:.0155,f?.0185:.017,.011,0xffffff,1,10,7).ball(q*.036,.185,-.0955,f?.0105:.0095,f?.0125:.0115,.007,EYES[eye],1,9,7).ball(q*.036,.185,-.099,.005,.006,.0045,0x0d0b0a,1,8,6);
+   if(f)m.at(T(q*.037,.2025,-.0915),RZ(q*-.05)).cbox(0,0,0,.034,.0032,.007,0,0x1b1310).at(T(q*.0555,.2035,-.086),RZ(q*.3)).cbox(0,0,0,.011,.003,.005,0,0x1b1310).at()}
+  if(f){m.at(T(0,.131,-.089),RX(.25),RZ(Math.PI)).torus(.022,.0056,0xc04a48,0,12,6,.5).at();if(face==1)for(const q of[-1,1])m.ball(q*(w+.004),.133,.006,.007,.007,.007,0xf2c54b,1,8,6)}else m.at(T(0,.124,-.093),RX(.25),RZ(Math.PI)).torus(.026,.0042,0x9c4038,0,9,5,.5).at()}));
+/* hairstyles, men's then women's; tinted (kind 4), brows included */
+const hairM=memo((f,k)=>mesh(m=>{const b=(x,y,z,a,c,e,n=12)=>m.ball(x,y,z,a,c,e,0,4,n,8),two=g=>{g(-1);g(1)};two(q=>m.at(T(q*.037,f?.2215:.2145,-.0915),RZ(q*(f?-.05:-.12))).cbox(0,0,0,f?.029:.036,f?.004:.0075,.007,0,0,4).at());const cap=()=>b(0,.205,.018,.1,.1,.1,18);
+  if(!f){if(k==0)cap(),b(0,.27,-.02,.075,.04,.075);if(k==1)cap(),b(.015,.288,-.045,.07,.034,.048),b(-.04,.272,-.05,.04,.03,.042);if(k==2){cap();for(let i=0;i<13;i++){const a=i*2.4,h=i/13;b(Math.cos(a)*.085*Math.sqrt(1-h*h*.8),.225+h*.085,.018+Math.sin(a)*.085*Math.sqrt(1-h*h*.8),.034,.032,.034,9)}}
+   if(k==3)two(q=>b(q*.082,.18,.03,.022,.04,.05)),b(0,.18,.085,.07,.045,.024);/* bald on top */if(k==4)cap(),b(0,.31,.035,.034,.032,.034);if(k==5)b(0,.2,.012,.0975,.095,.098,18)}
+  else{cap();const fringe=()=>b(.02,.262,-.055,.07,.034,.045);if(k==0)fringe(),b(0,.1,.062,.1,.165,.058,16),two(q=>b(q*.09,.1,.015,.024,.12,.04));if(k==1)fringe(),b(0,.225,.115,.032,.032,.032),b(0,.12,.14,.034,.105,.034);if(k==2)fringe(),b(0,.315,.03,.047,.043,.047);
+   if(k==3)b(0,.255,-.055,.085,.032,.045,16),b(0,.15,.045,.106,.1,.078,16),two(q=>b(q*.092,.145,.0,.026,.075,.052));if(k==4)for(let i=0;i<20;i++){const a=i*2.4,h=i/20;const R=Math.sqrt(1-h*h*.85);b(Math.cos(a)*.108*R,.12+h*.19,.035+Math.max(Math.sin(a)*.1*R,-.075+(1-h)*.06),.042,.04,.042,9)}
+   if(k==5)fringe(),two(q=>{for(let i=0;i<4;i++)b(q*(.1+i*.006),.13-i*.042,.035,.026-i*.003,.028,.026-i*.003,9)})}}));
+const beardM=memo(k=>mesh(m=>{const b=(x,y,z,a,c,e)=>m.ball(x,y,z,a,c,e,0,4,14,8);for(const q of[-1,1])b(q*.014,.138,-.097,.019,.0065,.008);if(k==1)b(0,.088,-.045,.074,.042,.058),b(-.074,.125,-.015,.016,.045,.04),b(.074,.125,-.015,.016,.045,.04);else b(0,.09,-.085,.022,.024,.018)}));
+const specM=mesh(m=>{for(const q of[-1,1])m.at(T(q*.037,.184,-.108)).torus(.024,.0028,0x20262b,1,16,5).at().cbox(q*.082,.19,-.055,.004,.005,.105,0,0x20262b);m.cbox(0,.19,-.108,.022,.004,.004,0,0x20262b)});
 const botM=mesh(m=>{m.cyl(0,-.03,0,.035,.035,.09,12,0x59656e,1).cbox(0,.165,0,.2,.19,.18,.03,0,5).cbox(0,.17,-.09,.16,.105,.012,.004,0x16222a,1).cyl(0,.255,0,.007,.007,.07,8,0x59656e,1).ball(0,.335,0,.02,.02,.02,0xffd27a,6,10,7);for(const q of[-1,1])m.ball(q*.038,.18,-.097,.017,.022,.006,0x7fe6ff,6,12,8).cbox(q*.107,.165,0,.02,.07,.07,.006,0x59656e,1);m.cbox(0,.138,-.098,.05,.008,.004,0,0x7fe6ff,6)});
 const upperM=mesh(m=>m.cyl(0,0,0,.052,.043,UA,12,0,4).ball(0,UA,0,.043,.043,.043,0,4,12,8)),WA=FA-.055,foreM=mesh(m=>m.cyl(0,0,0,.042,.034,WA,12,0,4)),
 /* a hand: fingers along +y, thumb on +x, palm to +z (a real left hand is mirrored), the wrist 4 cm below its middle. Resting open, pointing, or closed */
@@ -597,6 +612,11 @@ const upperM=mesh(m=>m.cyl(0,0,0,.052,.043,UA,12,0,4).ball(0,UA,0,.043,.043,.043
  handMs=[...SKIN,0x7c8a94].map(c=>[0,1,2].map(k=>handOf(c,k)));
 const beanieM=mesh(m=>m.ball(0,.225,.008,.108,.1,.11,0,4,18,9).cyl(0,.2,.008,.112,.11,.035,18,0xf4f6f8).ball(0,.335,.008,.027,.027,.027,0xf4f6f8,0,10,7)),strawM=mesh(m=>m.cyl(0,.235,.005,.175,.172,.012,22,0xe6c988).cyl(0,.24,.005,.106,.085,.08,18,0xe6c988).cyl(0,.247,.005,.109,.105,.024,18,0,4));
 let TAGS=new Map;const tagT=(t,c,talk)=>{const k=t+c+(talk?'!':'');let x=TAGS.get(k);if(!x){if(TAGS.size>40)TAGS=new Map;const g=canvasX(320,64);g.fillStyle='#10232bd9';rr(g,0,0,320,64,30);if(talk){g.strokeStyle='#7be08a';g.lineWidth=7;g.beginPath();g.roundRect(4,4,312,56,27);g.stroke()}g.fillStyle=css(COL[c]);fit(g,FB,t,30,240);const x0=160-(g.measureText(t).width+42)/2;g.beginPath();g.arc(x0+15,32,15,0,TAU);g.fill();g.lineWidth=3;g.strokeStyle='#ffffffb0';g.stroke();g.fillStyle='#fff';g.textAlign='left';g.textBaseline='middle';g.fillText(t,x0+42,34);TAGS.set(k,x=tex(g.canvas))}return x};
+/* your own look: female or male is your choice, the rest is drawn again for every new game. Online it travels with your seat (b) */
+const ME={n:0},okLook=n=>Number.isInteger(n)&&n>=0&&n<LOOKN*2,rndLook=f=>Math.floor(Math.random()*LOOKN)*2+f,setLook=n=>{ME.n=n;try{localStorage.tupLook=n}catch(e){}$('osex').value=n&1},newLook=()=>setLook(rndLook(ME.n&1));
+{let n=NaN;try{n=parseInt(localStorage.tupLook)}catch(e){}setLook(okLook(n)?n:rndLook(Math.random()*2|0))}
+$('osex').onchange=()=>{setLook(rndLook(+$('osex').value));if(NET.on){if(NET.host)NET.dirty=true;else NET.room?.presence({bd:ME.n}).catch(()=>{})}};
+const lookOf=p=>{const n=NET.on?NET.seats.find(s=>s.i==p.id)?.b:p.look;return okLook(n)?n:(p.id*7919+4321)%LOOKN*2+(p.id&1)};
 const BODY=[],angTo=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
 /* only in the headset: a screen looks down from above, where they would just be headless shoulders in the way. Only the forearms cast a
    shadow, so nobody darkens the board */
@@ -605,7 +625,7 @@ const bodies=(d,gq,ev)=>{if(phase!='play'||!xr)return;const N=SH.pl.length,ca=Ma
   /* never your own, nor one that you are sitting in or looking through after moving round the table */
   if(i==view||cr>.5&&Math.abs(angTo(ca,a))<.5)return;
   const B=M(S(1/KM),RY(a),T(0,0,.7)),toL=P=>{const q=md(RY(-a),mul(P,KM));return[q[0],q[1],q[2]-.7]},turn=SH.turn==i&&SH.phase!='order'&&SH.win<0,off=isAway(p),won=SH.win==i,caged=p.cage>=0,bot=!p.human,t=clock+i*2.3;
-  const ps=poseOf(p),b=BODY[i]||(BODY[i]={w:0,y:0,p:-.4,l:.08,h:[[-.2,.77,-.24],[.2,.77,-.24]]}),lean=off?.3:won?-.06:turn?.16:caged?.18:.07+.03*Math.sin(t*.31);b.l=mix(b.l,lean,f);
+  const ps=poseOf(p),lk=lookBits(lookOf(p)),fem=!bot&&lk.f==1,aw=fem?.86:1,sw=fem?.168:.19,b=BODY[i]||(BODY[i]={w:0,y:0,p:-.4,l:.08,h:[[-.2,.77,-.24],[.2,.77,-.24]]}),lean=off?.3:won?-.06:turn?.16:caged?.18:.07+.03*Math.sin(t*.31);b.l=mix(b.l,lean,f);
   const br=Math.sin(t*1.5)*.004;let Lm=M(T(0,.48+br,0),RX(-b.l),T(0,-.48,0)),neck=mp(Lm,[0,.93,0]),slip=[0,0,0];
   /* a player in VR moves their own body: b.r follows the poses that come in, and b.w slides between that and the acted one. The neck hangs
      from the eyes; the chest leans, turns a little and stretches from the hips to meet it, and slides along only when it has to */
@@ -617,12 +637,12 @@ const bodies=(d,gq,ev)=>{if(phase!='play'||!xr)return;const N=SH.pl.length,ca=Ma
   b.y=mix(b.y,clamp(Math.atan2(-q[0],-q[2]),-1.15,1.15),f*.7);b.p=mix(b.p,clamp(Math.atan2(q[1],Math.hypot(q[0],q[2])),-.8,.45),f*.7);
   /* hands rest on the table's edge; the right one reaches for the die or the pawn on its turn; both go up for a win */
   const want=won?[-1,1].map(s=>[s*.3,1.32+.05*Math.sin(clock*7+s),-.1]):off?[[-.12,.55,-.2],[.12,.55,-.2]]:[[-.19,.772+br,-.235],turn&&roll?[.1,.93,-.36]:turn&&mv?add(toL(mv),[0,.14,.05]):turn?[.13+.03*Math.sin(t),.8+.012*Math.sin(t*2.1),-.31]:[.19,.772+br,-.235+.01*Math.sin(t*.7)]];
-  const hue=COL[p.c];d(chestM,M(B,Lm),hue,false);d(legsM,M(B,T(...slip)),hue,false);const look=M(RY(b.y),RX(b.p)),Hm=M(B,T(...neck),R?qm(qmix(mq(look),R.h.q,wt)):look);d(bot?botM:headMs[i%6],Hm,hue,false);if(!bot&&ENV.k=='snow')d(beanieM,Hm,hue,false);if(!bot&&ENV.k=='beach')d(strawM,Hm,hue,false);
-  [-1,1].forEach((s,j)=>{b.h[j]=add(b.h[j],mul(sub(want[j],b.h[j]),f));const A=mp(Lm,[s*.19,.845,0]),g=R&&(s<0?R.l:R.r);
+  const hue=COL[p.c];d(chestMs[+fem],M(B,Lm),hue,false);d(legsM,M(B,T(...slip)),hue,false);const look=M(RY(b.y),RX(b.p)),Hm=M(B,T(...neck),R?qm(qmix(mq(look),R.h.q,wt)):look);if(bot)d(botM,Hm,hue,false);else{d(headM(lk.f,lk.skin,lk.face,lk.eye),Hm,hue,false);d(hairM(lk.f,lk.style),Hm,lk.hair,false);if(lk.beard)d(beardM(lk.beard),Hm,lk.hair,false);if(lk.specs)d(specM,Hm,hue,false)}if(!bot&&ENV.k=='snow')d(beanieM,Hm,hue,false);if(!bot&&ENV.k=='beach')d(strawM,Hm,hue,false);
+  [-1,1].forEach((s,j)=>{b.h[j]=add(b.h[j],mul(sub(want[j],b.h[j]),f));const A=mp(Lm,[s*sw,.845,0]),g=R&&(s<0?R.l:R.r);
    /* the arm ends at the wrist. In a real hand's grip space y runs up the arm and -z to the thumb; a long reach stretches the arm a little */
    const acted=add(b.h[j],mul(norm(sub(b.h[j],A)),-.055)),Q=g&&qm(g.q),to=g?mix3(acted,mp(M(T(...g.p),Q),[0,.05,0]),wt):acted;let v=sub(to,A),L=Math.hypot(...v);const u=norm(v),z=g?clamp(L/(UA+WA-.005),1,1.3):1,a1=UA*z,a2=WA*z;L=clamp(L,.09,a1+a2-.004);const x=(a1*a1-a2*a2+L*L)/(2*L),h=Math.sqrt(Math.max(0,a1*a1-x*x)),n=[s*.7,-1,.35],o=norm(sub(n,mul(u,dot(n,u)))),E=add(add(A,mul(u,x)),mul(o,h)),W=add(A,mul(u,L));
-   d(upperM,M(B,T(...A),alignY(sub(E,A)),S(1,z,1)),hue,false);const arm=alignY(sub(W,E));d(foreM,M(B,T(...E),arm,S(1,z,1)),hue);
-   const grip=Q&&[...mul(Q.slice(8,11),-1),0,...mul(Q.slice(4,7),-1),0,...mul(Q.slice(0,3),-1),0,0,0,0,1];d(handMs[bot?6:i%6][g&&wt>.5?g.f?2:1:0],M(B,T(...W),grip?qm(qmix(mq(arm),mq(grip),wt)):arm,T(0,.04,0),S(1,1,g&&s<0?-1:1)),hue)});
+   d(upperM,M(B,T(...A),alignY(sub(E,A)),S(aw,z,aw)),hue,false);const arm=alignY(sub(W,E));d(foreM,M(B,T(...E),arm,S(aw,z,aw)),hue);
+   const grip=Q&&[...mul(Q.slice(8,11),-1),0,...mul(Q.slice(4,7),-1),0,...mul(Q.slice(0,3),-1),0,0,0,0,1];d(handMs[bot?6:lk.skin][g&&wt>.5?g.f?2:1:0],M(B,T(...W),grip?qm(qmix(mq(arm),mq(grip),wt)):arm,T(0,.04*aw,0),S(aw,aw,g&&s<0?-aw:aw)),hue)});
   {const w=mp(B,[neck[0],neck[1]+(bot?.4:.365),neck[2]]);gq(M(T(...w),RY(Math.atan2(camE[0]-w[0],camE[2]-w[2])),S(.25/KM,.05/KM,1)),tagT(p.name+(off?' · reconnecting':bot?' (Computer)':''),p.c,voTalks(p)),[1,1,1,1])}})};
 
 /* ===== flat pictures: element icons, arrows, rings, labels ===== */
@@ -679,7 +699,7 @@ const humanRoll=(vel,from)=>{if(!canRoll())return false;const id=view;throwDice(
 const acts=()=>{if(phase!='play'||!SH)return[];const o=[];
  if(cover>=0)return[[`I am ${G.pl[cover].name}, ready`,()=>{cover=-1;begun()}]];
  if(SH.win>=0&&idle()&&NET.on)return[...(NET.host?[['Play again',netAgain]]:[]),['Menu',toMenu,1]];
- if(SH.win>=0&&idle())return[['Play again',()=>start(G.pl.map(({name,human,c})=>({name,human,c})))],['Menu',toMenu,1]];
+ if(SH.win>=0&&idle())return[['Play again',()=>start(G.pl.map(({name,human,c,look})=>({name,human,c,look})))],['Menu',toMenu,1]];
  if(!mine())return o;
  const turns=()=>sel<0?[]:[-1,1].filter(d=>canRot(G,view,sel,d)).map(d=>[d<0?'Turn left':'Turn right',()=>play({a:'rot',t:sel,d})]);
  if(mode)return[...(mode=='turn'?turns():[]),[mode=='turn'?'Back':'Cancel',()=>{mode=null;begun()},1]];
@@ -762,7 +782,7 @@ const paintRows=()=>{for(let i=0;i<NR;i++){const b=$('c'+i);b.style.background=c
 $('rows').replaceChildren(...PC.map((pc,i)=>{const d=document.createElement('div'),c=document.createElement('button'),t=document.createElement('input'),s=document.createElement('select');c.type='button';c.id='c'+i;c.className='pawnc';t.value=i?CN[pc]:'You';t.maxLength=12;t.id='n'+i;t.setAttribute('aria-label','Name of player '+(i+1));s.id='k'+i;s.setAttribute('aria-label','Who plays seat '+(i+1));for(const o of i?['Computer','Person','Empty']:['Person','Computer'])s.append(new Option(o));if(i>=3)s.value='Empty';
  c.onclick=()=>{const was=d.querySelector('.sw');$('rows').querySelectorAll('.sw').forEach(x=>x.remove());if(!was)d.append(swatches(PC[i],PC.filter((_,j)=>j!=i&&$('k'+j).value!='Empty'),k=>{setColour(i,k);d.querySelector('.sw')?.remove();c.focus()}))};
  s.onchange=()=>$('rows').querySelectorAll('.sw').forEach(x=>x.remove());d.append(c,t,s);return d}));paintRows();
-const begin=()=>{audio();const l=PC.map((c,i)=>({name:$('n'+i).value.trim()||CN[c],human:$('k'+i).value=='Person',c,off:$('k'+i).value=='Empty'})).filter(q=>!q.off);if(l.length<2||!l.some(q=>q.human)){$('vrnote').textContent='You need at least two players, and at least one Person.';return false}ne=+$('oel').value;start(l.map(({off,...q})=>q));return true};
+const begin=()=>{audio();newLook();const l=PC.map((c,i)=>({name:$('n'+i).value.trim()||CN[c],human:$('k'+i).value=='Person',c,look:i?rndLook(Math.random()*2|0):ME.n,off:$('k'+i).value=='Empty'})).filter(q=>!q.off);if(l.length<2||!l.some(q=>q.human)){$('vrnote').textContent='You need at least two players, and at least one Person.';return false}ne=+$('oel').value;start(l.map(({off,...q})=>q));return true};
 $('bplay').onclick=begin;
 $('bres').onclick=()=>{const s=store();if(!s)return;audio();G=s.g;view=(G.pl.find(p=>p.human)||G.pl[0]).id;resetDie();enter()};
 /* ===== the relays: online play from any web host =====
@@ -834,7 +854,7 @@ const netLog=e=>{if(!NET.on||!NET.host||!NET.started||phase!='play')return;NET.t
 const applyE=e=>{if(e[0]=='a')return actG(e[1],e[2],true);if(e[0]=='o'){orderDone(e[1].map(v=>clamp(v|0,1,6)));return true}if(e[0]=='h'){const p=G.pl[e[1]];if(p){p.human=!!e[2];uiDirty=true}return true}return false};
 const netHuman=(s,v)=>{const p=G?.pl[s];if(!p||p.human==v)return;p.human=v;delete p.plan;netLog(['h',s,v?1:0]);uiDirty=true};
 /* the host */
-const hostPub=()=>{NET.dirty=false;if(!NET.room)return;const h={c:NET.code,t:NET.term,o:NET.opt,st:NET.started?1:0,se:NET.seats.map(s=>({r:s.r,c:s.c,k:s.k,n:s.n||'',p:s.p||'',i:s.i??-1,...(s.aw?{a:1}:{})}))},ack=[...NET.ack].filter(([p])=>NET.seats.some(s=>s.p==p));
+const hostPub=()=>{NET.dirty=false;if(!NET.room)return;const h={c:NET.code,t:NET.term,o:NET.opt,st:NET.started?1:0,se:NET.seats.map(s=>({r:s.r,c:s.c,k:s.k,n:s.n||'',p:s.p||'',i:s.i??-1,b:s.k=='h'?s.b=ME.n:s.b,...(s.aw?{a:1}:{})}))},ack=[...NET.ack].filter(([p])=>NET.seats.some(s=>s.p==p));
  let g=null;if(NET.started){g={k:NET.k,hk:NET.hk,st:NET.st,a:NET.tail};if(NET.fix||new TextEncoder().encode(JSON.stringify({h,g,ack})).length>3000){NET.fix=false;NET.st=netState(G);NET.k=NET.n;NET.hk=hashS(JSON.stringify(NET.st));NET.tail=[];g={k:NET.k,hk:NET.hk,st:NET.st,a:[]}}}
  NET.room.presence({h,g,ack,u:UID}).catch(e=>console.warn('presence',e?.code||e));
  const gm={c:NET.code,n:NET.seats.find(s=>s.k=='h')?.n||'',f:NET.seats.filter(s=>s.k=='o'||s.k=='w').length,t:NET.seats.length,s:NET.started?1:0},j=JSON.stringify(gm);if(j!=NET.lob){NET.lob=j;LOBBY?.presence({gm}).catch(()=>{})}};
@@ -858,7 +878,7 @@ const hostPeers=ch=>{if(!NET.on||!NET.host)return;const ps=ch.peers;NET.me=ps.fi
   /* the same player on a reloaded page: a new peer, but the same u */
   else if(u&&(s=NET.seats.find(x=>x.k=='p'&&x.aw&&x.u==u))){s.p=p.peer;seatBack(s)}
   if(!s){{const free=NET.seats.filter(x=>x.k==(NET.started?'w':'o'));s=free.find(x=>u&&x.u==u)||free.find(x=>x.wp==p.peer)||free.find(x=>!x.u)||free[0]}if(s)s.u=u;if(s){s.k='p';s.p=p.peer;if(NET.started)netHuman(s.i,true);else s.n=clean(pr.nm)||CN[s.c];s.cl=null;NET.dirty=true}}
-  if(!s)continue;const nm=clean(pr.nm)||CN[s.c];if(!NET.started&&s.n!=nm){s.n=nm;NET.dirty=true}
+  if(!s)continue;if(okLook(pr.bd)&&s.b!==pr.bd){s.b=pr.bd;NET.dirty=true}const nm=clean(pr.nm)||CN[s.c];if(!NET.started&&s.n!=nm){s.n=nm;NET.dirty=true}
   if(!NET.started&&okC(pr.cl)&&pr.cl!=s.c&&s.cl!==pr.cl){s.cl=pr.cl;if(netColour(s,pr.cl))NET.dirty=true}
   const rq=pr.rq;if(rq&&typeof rq=='object'&&typeof rq.n=='number'&&rq.n>(NET.seen.get(p.peer)||0)&&rq.a&&typeof rq.a=='object'&&typeof rq.a.a=='string'){NET.seen.set(p.peer,rq.n);if(NET.started)NET.inbox.push({peer:p.peer,n:rq.n,seat:s.i,a:rq.a});else{NET.ack.set(p.peer,rq.n);NET.dirty=true}}}
  netMenu()};
@@ -878,7 +898,7 @@ const netHost=async lobby=>{if(!LOBBY||NET.on)return;audio();lobby=lobby===true;
  if(!rows.some(s=>s.k=='o'))return netSay('Set at least one more row to Person: that is a seat for a friend.');
  const code=(Math.random().toString(36).slice(2)+'000000').slice(0,6);netSay('Opening your game…');let room;
  try{room=await LOBBY.join('tup-'+code)}catch(e){return netSay('Could not open an online game right now. Try again in a moment.')}
- netReset();Object.assign(NET,{on:true,host:true,code,room,seats:rows,seat:0,dirty:true,term:1,opt:[$('oel').value,'0',lobby?'1':'0']});netSay('');room.onPeers(netPeers,()=>netEnd('The connection to online play was lost.'));netMenu()};
+ newLook();netReset();Object.assign(NET,{on:true,host:true,code,room,seats:rows,seat:0,dirty:true,term:1,opt:[$('oel').value,'0',lobby?'1':'0']});netSay('');room.onPeers(netPeers,()=>netEnd('The connection to online play was lost.'));netMenu()};
 const netStart=()=>{if(!NET.on||!NET.host||NET.started)return;audio();const l=[];
  if(isOpen()){if(!NET.seats.some(s=>s.k=='p'))return;NET.seats=NET.seats.filter(s=>s.k!='o')}
  for(const s of NET.seats){s.i=l.length;if(s.k=='o'){s.k='w';s.n=CN[s.c]}l.push({name:s.n||CN[s.c],human:s.k=='h'||s.k=='p',c:s.c})}
@@ -935,11 +955,11 @@ const netPromote=()=>{const me=NET.seats.find(s=>s.k=='p'&&s.p==NET.me),old=NET.
  NET.room.presence({rq:null,j:null}).catch(()=>{});drive.b=false;netTell('The host has gone, so you are the host now.'+(old&&old.aw?` The computer plays for ${old.n} if they are not back in ${GRACE/1000} seconds.`:''));hostPub();netMenu()};
 /* someone else took over while we were away: go back to being a player */
 const netDemote=()=>{Object.assign(NET,{host:false,heir:false,gen:NET.gen+1,busy:false,pend:null,inbox:[],tail:[],dirty:false,lob:'',hostPeer:'',resync:true,opt:null,late:null});NET.hs.clear();NET.buf.clear();
- const n=NET.seats.find(s=>s.k=='h')?.n;NET.room.presence({h:null,g:null,ack:null,rq:null,j:NET.code,nm:n||'Guest',u:UID}).catch(()=>{});LOBBY?.presence({gm:null}).catch(()=>{});netTell('You are back. Someone else is hosting now.')};
-const netJoin=async code=>{if(!LOBBY||NET.on||!/^[a-z0-9]{1,12}$/.test(code))return;audio();netSay('Joining…');let room;
+ const n=NET.seats.find(s=>s.k=='h')?.n;NET.room.presence({h:null,g:null,ack:null,rq:null,j:NET.code,nm:n||'Guest',u:UID,bd:ME.n}).catch(()=>{});LOBBY?.presence({gm:null}).catch(()=>{});netTell('You are back. Someone else is hosting now.')};
+const netJoin=async code=>{if(!LOBBY||NET.on||!/^[a-z0-9]{1,12}$/.test(code))return;audio();if(code!=lastGame())newLook();netSay('Joining…');let room;
  try{room=await LOBBY.join('tup-'+code)}catch(e){return netSay('Could not join that game.')}
  netReset();Object.assign(NET,{on:true,host:false,code,room,back:lastGame()==code});netSay('');const gen=NET.gen;
- room.presence({j:code,nm:clean($('n0').value)||'Guest',u:UID}).catch(()=>{});room.onPeers(netPeers,()=>netEnd('The connection to online play was lost.'));netMenu();
+ room.presence({j:code,nm:clean($('n0').value)||'Guest',u:UID,bd:ME.n}).catch(()=>{});room.onPeers(netPeers,()=>netEnd('The connection to online play was lost.'));netMenu();
  setTimeout(()=>{if(NET.on&&NET.gen==gen&&!NET.hostPeer)netEnd('That game has closed.')},9000)};
 const netLeave=()=>{if(!NET.on)return;voLeave();VO.who.clear();VO.sig='';poseOff();const r=NET.room,was=NET.host;netReset();r?.leave().catch(()=>{});if(was)LOBBY?.presence({gm:null}).catch(()=>{});netMenu()};
 const netEnd=t=>{const p=phase=='play';netLeave();if(p)toMenu();netSay(t)};
@@ -1158,8 +1178,10 @@ const DRAWP={desk:drawDesk,hand:drawHand,score:drawScore,say:drawBan,goal:drawGo
 const drawPanels=()=>{drawDesk();drawHand();drawScore();drawBan();drawGoal();drawWatch()};
 
 /* ===== VR ===== */
+/* Android phones say they can do VR too (in a cardboard viewer), but there is no wrist to wear a watch on */
+const PHONE=/Android|iPhone|iPad/i.test(navigator.userAgent)&&!/Quest|Oculus|Pico|Vive|Wolvic|\bXR\b/i.test(navigator.userAgent);
 let vrOK=false,xr=null,refSpace,home=null,hands=[],xb={},grab=null;const tweak={a:0,d:0,y:0},EYEY=1.2,SEATR=.63;
-if(navigator.xr)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{vrOK=ok;$('bvr').disabled=!ok;$('bwatch').hidden=!ok;$('bvr2').hidden=!ok||phase!='play';$('vrnote').textContent=ok?'Headset ready. Sit facing forward, then press Enter VR.':'No headset found. To play in VR, open this same page in your headset’s browser.'}).catch(()=>$('vrnote').textContent='VR is blocked here. Open this page in your headset’s browser to play in VR.');else $('vrnote').textContent='This browser has no VR, so you play on this screen.';
+if(navigator.xr)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{vrOK=ok;$('bvr').disabled=!ok;$('bwatch').hidden=!ok||PHONE;$('bvr2').hidden=!ok||phase!='play';$('vrnote').textContent=ok?'Headset ready. Sit facing forward, then press Enter VR.':'No headset found. To play in VR, open this same page in your headset’s browser.'}).catch(()=>$('vrnote').textContent='VR is blocked here. Open this page in your headset’s browser to play in VR.');else $('vrnote').textContent='This browser has no VR, so you play on this screen.';
 const rig=()=>{const a=tweak.a,r=SEATR-tweak.d;const R=M(T(Math.sin(a)*r/KM,(EYEY+tweak.y)/KM,Math.cos(a)*r/KM),RY(a));return{m:mm(R,S(1/KM)),inv:mm(S(KM),rinv(R))}};
 /* sharpness: draw at up to 1.2 times the headset's suggested size (never above its real screen). Foveation blurs the edges of the
    view, where the cards float, so it starts off and is only turned up, a step at a time, if a standalone headset cannot keep up */
@@ -1314,7 +1336,7 @@ setInterval(()=>{const n=performance.now();if(n-beat<400)return;let t=Math.min((
 
 /* ===== start ===== */
 const hot=self.claude?.hot;hot?.snapshot?.(()=>phase=='play'&&G&&!NET.on?{g:G,view}:{});
-const boot=d=>{$('bres').hidden=!store();demo();netMenu();(async()=>{let r=null;if(self.claude){try{r=await self.claude.use?.('room')}catch(e){}}else try{r=relayHub()}catch(e){}LOBBY=r||null;if(LOBBY){LOBBY.onPeers(lobbyPeers,()=>{LOBBY=null;netMenu()})}netMenu()})();if(d&&d.g){G=d.g;view=d.view|0;resetDie();enter()}document.fonts?.ready.then(()=>{mkLabels();uiDirty=true});if(window.TESTHOOK)window.TESTHOOK({VO,POSE,poseOf,poseIn,voJoin,voMute,voLeave,voHush,voCan,voOf,frame,update,act,orderDone,get G(){return G},get SH(){return SH},get Q(){return Q},get view(){return view},get msg(){return msg},get dice(){return dice},acts,mine,idle,reach,nb,open,goalNode,aiPlan,start,begin,click,pick,humanRoll,usePerk,get sel(){return sel},set sel(v){sel=v},get cover(){return cover},paths,rolling,canCage,moveCap,NET,netHost,netJoin,netStart,netLeave,stHash,look,get AMB(){return AMB},get AC(){return AC},audio,get LOBBY(){return LOBBY},get note(){return note},netState,get shown(){return shown},cardFace,PERK,pathT,get cur(){return cur},panels:()=>{drawPanels();return PANELS.map(p=>p.c.canvas.toDataURL())},PANELS,WR,FLOATS,get drag(){return drag},netAgain,setWatch,cageAt,cageTargets,birdCall,TRAY,get hands(){return hands},camToggle});requestAnimationFrame(flat)};
+const boot=d=>{$('bres').hidden=!store();demo();netMenu();(async()=>{let r=null;if(self.claude){try{r=await self.claude.use?.('room')}catch(e){}}else try{r=relayHub()}catch(e){}LOBBY=r||null;if(LOBBY){LOBBY.onPeers(lobbyPeers,()=>{LOBBY=null;netMenu()})}netMenu()})();if(d&&d.g){G=d.g;view=d.view|0;resetDie();enter()}document.fonts?.ready.then(()=>{mkLabels();uiDirty=true});if(window.TESTHOOK)window.TESTHOOK({ME,lookOf,lookBits,rndLook,setLook,VO,POSE,poseOf,poseIn,voJoin,voMute,voLeave,voHush,voCan,voOf,frame,update,act,orderDone,get G(){return G},get SH(){return SH},get Q(){return Q},get view(){return view},get msg(){return msg},get dice(){return dice},acts,mine,idle,reach,nb,open,goalNode,aiPlan,start,begin,click,pick,humanRoll,usePerk,get sel(){return sel},set sel(v){sel=v},get cover(){return cover},paths,rolling,canCage,moveCap,NET,netHost,netJoin,netStart,netLeave,stHash,look,get AMB(){return AMB},get AC(){return AC},audio,get LOBBY(){return LOBBY},get note(){return note},netState,get shown(){return shown},cardFace,PERK,pathT,get cur(){return cur},panels:()=>{drawPanels();return PANELS.map(p=>p.c.canvas.toDataURL())},PANELS,WR,FLOATS,get drag(){return drag},netAgain,setWatch,cageAt,cageTargets,birdCall,TRAY,get hands(){return hands},camToggle});requestAnimationFrame(flat)};
 hot?.ready?hot.ready(boot):boot(hot?.data??{});
 }
 </script><script>
