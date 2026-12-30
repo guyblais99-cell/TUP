@@ -95,7 +95,7 @@ details{margin-top:12px;max-width:56ch}summary{cursor:pointer;font-weight:700;pa
   <h3>Cage</h3><ul><li><b>Rolling a 1:</b> use the cage or move 1 spot.</li><li><b>Rolling a 6:</b> use the cage and move 3 spots, or move all 6 spots.</li><li>You may cage any player on the board, or several players if they are on the same spot.</li><li>If you are caged, rolling a 1 on your turn grants you freedom and you roll again. Otherwise the cage is removed and you skip your turn.</li><li>If both cages are in use, the cage cannot be used.</li><li>If two or more players are in a cage, it stays in use until the last caged player’s turn.</li></ul>
   <h3>Secret Perks</h3><ul id="perklist"></ul>
   <h3>How to win</h3><p>The first player to flip all their ELEMENT tokens and reach the Finish wins!</p>
-  <h3>In this app</h3><ul><li>Before you end your turn you can step back along your path to get moves back.</li><li>Double Move, Go Through Wall, Move Along Border, Rotate Extra Tile and 180° Rotation return to your hand if you played them but never needed them.</li><li>After a turn, tap “Turn a tile” to use an extra turn on any tile, the same one included.</li><li>Players still waiting on the Start corner cannot be caged.</li></ul></details>
+  <h3>In this app</h3><ul><li>Before you end your turn you can step back along your path to get moves back.</li><li>Double Move, Go Through Wall, Move Along Border, Rotate Extra Tile and 180° Rotation return to your hand if you played them but never needed them.</li><li>With Rotate Extra Tile, just tap the next tile you want to rotate. It can be the same tile again. To walk first, press “Move instead”; “Turn a tile” takes you back to rotating.</li><li>Players still waiting on the Start corner cannot be caged.</li></ul></details>
   <details><summary>Controls</summary><ul><li><b>VR:</b> point and pull the trigger to pick. Grab the die with trigger or grip and throw it. Stick left or right moves you round the table, up or down leans in. A or X rolls, B or Y re-centres. Turn your left wrist towards your face, like reading a watch, to see your element and perks; point with the other hand to play a card. Hold a card by the bar along its top and drag it to leave it floating in the room, and drop it by your wrist to put it back. Any floating panel can be kept on the wrist this way. While the watch is open, the stick on that hand turns it left or right. Left-handed? Choose “Watch” on the main panel, or in Settings, to wear it on the right. Menu, on the turn box, goes back to the main menu and leaves VR. Floating panels move: point at one, hold the grip and carry it, and push the stick to send it away or pull it closer. To resize one, hold it, press grip or trigger on the other hand too, and pull your hands apart or together.</li><li><b>Touch:</b> flick or tap the die to roll. Tap a tile, then a round arrow to turn it. Tap a glowing spot to move. Drag to look, pinch to zoom.</li><li><b>Mouse and keys:</b> click to pick, drag to look, wheel to zoom. Space rolls, Q and E turn the chosen tile, T switches to top view, M mutes your microphone.</li><li><b>Voice chat, in online games:</b> press Voice chat to join and allow the microphone. The same button then mutes and unmutes you, and Settings has Leave voice chat, which switches the microphone off. Tap the microphone beside another player’s name to silence them for you only. In VR the buttons are on the players panel; join once before you enter VR so the browser can ask for the microphone.</li><li><b>Bodies in VR, in online games:</b> your body follows your real head and hands for the other players who are in VR.</li></ul></details>
 </div></div>
 <script>
@@ -256,8 +256,11 @@ const slots=G=>G.rots.filter(r=>!r.h).length,halves=G=>G.rots.length-slots(G),ha
 const canRot=(G,id,t,d)=>G.turn==id&&G.phase=='turn'&&t>=0&&t<16&&(d==1||d==-1)&&(slots(G)<G.maxRot||halfOn(G,t,d))&&!G.locks.some(l=>l.t==t)&&!banned(G,t,d);
 const canTurn=(G,id,t)=>canRot(G,id,t,1)||canRot(G,id,t,-1),anyTurn=(G,id)=>G.tiles.some((_,t)=>canTurn(G,id,t)),armed=(G,o)=>({...G,arm:{...G.arm,...o}});
 const newTurn=G=>{G.trail=[];G.phase='roll';G.roll=0;G.base=0;G.used=0;G.rots=[];G.maxRot=1;G.arm={};G.moved=false;G.cageOpt=false;G.walls=[];G.borderUsed=false;G.spent=[];G.locks=G.locks.filter(l=>l.by!=G.turn);for(const q of G.pl){delete q.plan;delete q.cd}};
+const handBack=(G,t)=>{const i=G.disc.lastIndexOf(t);if(i>=0)G.disc.splice(i,1);G.pl[G.turn].perks.push(t);return t};
+/* undoing a rotation also puts the turning cards it leaves without a use back in the hand, ready to be played again */
+const unturn=G=>{const back=[];for(const t of G.spent.slice()){if(t==P_XTILE&&G.maxRot>Math.max(1,slots(G)))G.maxRot--;else if(t==P_180&&(+G.arm.r180||0)>halves(G))G.arm.r180--;else continue;G.spent.splice(G.spent.indexOf(t),1);back.push(handBack(G,t))}return back};
 /* movement and turning perks that were played but never needed go back to the player's hand */
-const refund=G=>{const p=G.pl[G.turn],back=[];const a=G.arm;let xt=G.maxRot-slots(G),half=(+a.r180||0)-halves(G),wall=(+a.wall||0)-G.walls.length,dbl=(+a.double||0)-(G.base>0?Math.max(0,Math.ceil(G.used/G.base)-1):0);for(const t of G.spent||[])if(t==P_DOUBLE&&dbl-->0||t==P_WALL&&wall-->0||t==P_BORDER&&!G.borderUsed||t==P_XTILE&&xt-->0||t==P_180&&half-->0){const i=G.disc.lastIndexOf(t);if(i>=0)G.disc.splice(i,1);p.perks.push(t);back.push(t)}return back};
+const refund=G=>{const back=[];const a=G.arm;let xt=G.maxRot-slots(G),half=(+a.r180||0)-halves(G),wall=(+a.wall||0)-G.walls.length,dbl=(+a.double||0)-(G.base>0?Math.max(0,Math.ceil(G.used/G.base)-1):0);for(const t of G.spent||[])if(t==P_DOUBLE&&dbl-->0||t==P_WALL&&wall-->0||t==P_BORDER&&!G.borderUsed||t==P_XTILE&&xt-->0||t==P_180&&half-->0)back.push(handBack(G,t));return back};
 /* where this turn's rotations have left the tiles, one entry per tile, the latest last; a tile turned back again is not in it */
 const turned=G=>[...new Set(G.rots.map(r=>r.t).reverse())].reverse().map(t=>({t,d:[0,1,2,-1][netTurn(G.rots,t)],by:G.turn})).filter(l=>l.d);
 /* there is one ring: it goes onto a tile as soon as that is turned, and stays on the last one turned */
@@ -285,7 +288,7 @@ const actG=(id,a,force)=>{if(!G||G.win>=0||!force&&!idle()||G.turn!=id||G.phase=
   if(t==P_LOCK){if(!(a.n>=0&&a.n<16)||G.locks.some(l=>l.t==a.n))return false;take(G,p,t);G.locks.push({t:a.n,by:id});E({k:'perk',id,t,n:a.n});break}
   take(G,p,t);if(t==P_EXTRA){E({k:'perk',id,t});E(endTurn(G,true));break}const A=G.arm;if(t==P_180)A.r180=(+A.r180||0)+1;if(t==P_WALL)A.wall=(+A.wall||0)+1;if(t==P_BORDER)A.border=1;if(t==P_DOUBLE)A.double=(+A.double||0)+1;if(t==P_REV)A.rev=1;if(t==P_XTILE)G.maxRot++;if([P_DOUBLE,P_WALL,P_BORDER,P_XTILE,P_180].includes(t))G.spent.push(t);E({k:'perk',id,t});break}
  case 'rot':{const t=a.t|0,d=a.d|0;if(!canRot(G,id,t,d))return false;const h=halfOn(G,t,d)?{h:1}:{};rotate(G,t,d);G.rots.push({t,d,by:id,...h});E({k:'rot',t,d,id});break}
- case 'undo':{if(G.phase!='turn'||G.moved||!G.rots.length)return false;const r=G.rots.pop(),d=r.d==2?2:-r.d;rotate(G,r.t,d);E({k:'rot',t:r.t,d,id,undo:1});break}
+ case 'undo':{if(G.phase!='turn'||G.moved||!G.rots.length)return false;const r=G.rots.pop(),d=r.d==2?2:-r.d;rotate(G,r.t,d);const back=unturn(G);E({k:'rot',t:r.t,d,id,undo:1,back});break}
  case 'move':{if(G.phase!='turn'||!G.rots.length||!canStep(G,id))return false;const n=a.n|0,R=moveReach(G,id);if(!R.ends.has(n))return false;
   /* moving is step by step: walking onto your element stops you there */
   let path=R.path(n);const gn=goalNode(G,p),gi=gn<64?path.indexOf(gn):-1;if(gi>0)path=path.slice(0,gi+1);const to=path[path.length-1],e={k:'move',id,path,got:0,drew:0};
@@ -394,7 +397,7 @@ const store=()=>{try{return JSON.parse(localStorage.tupSave||'null')}catch(e){re
 const play=a=>{audio();if(mine()&&act(view,a)){sel=a.a=='rot'?-1:sel;mode=null;uiDirty=true;return true}snd.no();return false};
 /* what the player is asked to do next */
 const prompt=()=>{const p=cp(),cap=moveCap(G),vr=!!xr;if(mode=='cage')return'Playing your Cage Anyone card. Tap the player to cage; rivals on the same spot are caged too.'+(canCage(G,view)?`\nThis spends the card and keeps your ${G.roll}. To keep the card, cancel and use the ${G.roll} instead.`:'');
- if(mode=='rcage')return`Caging with your ${G.roll}: no perk card is used.\nTap the player to cage; rivals on the same spot are caged too.`;if(mode=='lock')return'Tap the tile you want to lock.';if(mode=='turn')return sel>=0?'Tap a round arrow to turn it.':G.maxRot>slots(G)?'Tap any tile to turn it, even the one you already turned.':'Tap the tile you turned to turn it the same way again.';
+ if(mode=='rcage')return`Caging with your ${G.roll}: no perk card is used.\nTap the player to cage; rivals on the same spot are caged too.`;if(mode=='lock')return'Tap the tile you want to lock.';if(mode=='turn')return G.maxRot>slots(G)?'You can rotate another tile, or the same one again: tap it, then a round arrow.\nTo walk first, press Move instead.':sel>=0?'Tap a round arrow to turn it.':'Tap the tile you turned to turn it the same way again.';
  switch(G.phase){case'roll':return p.cage>=0?'You are caged. Roll a 1 to break out.':vr?'Grab the die and throw it, or press Roll.':'Roll the die: flick it, tap it, or press Roll.';
  case'escape':return`You rolled a ${G.roll}. Play Escape, or sit this turn out.`;
  case'extra':return'Your Extra Turn card lets you go again now, or you can end your turn.';
@@ -402,7 +405,8 @@ const prompt=()=>{const p=cp(),cap=moveCap(G),vr=!!xr;if(mode=='cage')return'Pla
   return(cap>0?`${G.moved?'Moves left':'Move up to'} ${cap}: tap a glowing spot, or end your turn. Stepping back gives moves back.`:'No moves left. Step back along your path to get moves back, play a perk, or end your turn.')+(again()>=0?' You can turn that tile the same way once more.':slots(G)<G.maxRot?' You can still turn another tile, or the same one again.':'')+c}}return''};
 /* the tile the 180° card can turn a second time */
 const again=()=>G.rots.find(r=>halfOn(G,r.t,r.d)&&canRot(G,view,r.t,r.d))?.t??-1;
-const begun=()=>{sel=mine()&&G.phase=='turn'&&!G.moved?again():-1;mode=null;uiDirty=true;if(phase!='play')return;
+/* e: what has just happened. After Rotate Extra Tile, or a rotation with another one still to come, taps go on turning tiles */
+const begun=e=>{sel=mine()&&G.phase=='turn'&&!G.moved?again():-1;mode=(e?.k=='perk'&&e.t==P_XTILE||e?.k=='rot')&&mine()&&G.phase=='turn'&&G.rots.length&&slots(G)<G.maxRot&&anyTurn(G,view)?'turn':null;uiDirty=true;if(phase!='play')return;
  if(SH.win>=0){const w=SH.pl[SH.win];say(w.id==view&&w.human?'You reached the finish with every element. You win!':`${w.name} reached the finish with every element and wins.`);if(NET.on&&!NET.host)say(msg+'\nWaiting for the host to start another game.');snd.win();for(let i=0;i<90;i++)parts.push({p:[rnd(-.5,.5),TY+.9+rnd(0,.6),rnd(-.5,.5)],v:[rnd(-.15,.15),-rnd(.15,.35),rnd(-.15,.15)],r:rnd(0,6),c:[...COL,...EL.slice(1).map(e=>e.c)][i%16]});return}
  if(SH.phase=='order'){say((note?note+'\n':'')+'Everyone rolls. Highest goes first.');return}
  const p=SH.pl[SH.turn];if(p.human&&p.id!=view&&locals().length>1&&cover<0&&SH.phase=='roll'&&!SH.rots.length){view=p.id;cover=p.id}
@@ -708,7 +712,7 @@ const acts=()=>{if(phase!='play'||!SH)return[];const o=[];
  if(SH.win>=0&&idle())return[['Play again',()=>start(G.pl.map(({name,human,c,look})=>({name,human,c,look})))],['Menu',toMenu,1]];
  if(!mine())return o;
  const turns=()=>sel<0?[]:[-1,1].filter(d=>canRot(G,view,sel,d)).map(d=>[d<0?'Turn left':'Turn right',()=>play({a:'rot',t:sel,d})]);
- if(mode)return[...(mode=='turn'?turns():[]),[mode=='turn'?'Back':'Cancel',()=>{mode=null;begun()},1]];
+ if(mode){const o=[[mode=='turn'?'Move instead':'Cancel',()=>{mode=null;begun()},1]];return mode!='turn'?o:[...turns(),...o,...(G.moved?[]:[['Undo turn',()=>play({a:'undo'}),1]]),['End turn',()=>play({a:'end'}),1]]}
  switch(G.phase){case'roll':if(!rolling())o.push(['Roll',()=>humanRoll()]);break;
   case'escape':o.push(['Play Escape',()=>play({a:'escape',use:1})],['Sit this turn out',()=>play({a:'escape',use:0}),1]);break;
   case'extra':o.push(['Play Extra Turn',()=>play({a:'extra',use:1})],['End turn',()=>play({a:'extra',use:0}),1]);break;
@@ -931,7 +935,7 @@ const guestPeers=ch=>{if(!NET.on||NET.host)return;const ps=ch.peers;NET.me=ps.fi
  NET.fullT=0;if(h.st&&me.i>=0){NET.seat=me.i;lastGame(NET.code);guestSync(H.presence.g);if(view!=NET.seat&&!NET.resync){view=NET.seat;uiDirty=true;if(idle())begun()}
   for(const s of se){const o=was.find(o=>o.i==s.i);if(!o||s==me||s.k=='h')continue;if(s.a&&!o.a)netNews(awayMsg(clean(s.n)));else if(o.a&&!s.a)netNews(s.k=='w'?takeMsg(clean(s.n)):clean(s.n)+' is back.')}}netMenu()};
 const loadSt=g=>{G=clone(g.st);fixG(G);NET.ai=g.k;for(const k of[...NET.buf.keys()])if(k<=g.k)NET.buf.delete(k);NET.hs.clear();NET.hs.set(g.k,g.hk);view=NET.seat;
- if(phase!='play'){resetDie();enter()}else{if(G.phase=='order')resetDie();stage();begun()}};
+ if(phase!='play'){resetDie();enter()}else{if(G.phase=='order')resetDie();stage();begun({k:'rot'})/* a rotation or its card may be what this copy brings */}};
 const guestSync=g=>{if(!g||typeof g!='object'||!g.st||!Array.isArray(g.a)||typeof g.k!='number')return;NET.late=null;
  if(!NET.started){NET.started=true;NET.resync=false;loadSt(g)}
  else if(NET.resync){NET.resync=false;uiDirty=true;if(NET.ai!==g.k||NET.hs.get(g.k)!==g.hk||view!=NET.seat)loadSt(g)}
@@ -1307,7 +1311,7 @@ const tell=e=>{const n=id=>G.pl[id].name;switch(e.k){
  case'cage':return who(e.id,'caged ','caged ')+e.ids.map(i=>i==view&&G.pl[i].human?'you':n(i)).join(' and ')+(e.v?` with the ${e.v}, no card used.`:' with a Cage Anyone card.');
  case'perk':return'';/* shown by its card instead */
  case'move':return e.fin?'':e.got?who(e.id,`collected ${EL[e.got].n}!`,`collected ${EL[e.got].n}!`)+` +${e.drew} perk card${e.drew>1?'s':''}.`:'';
- case'turn':return(e.back?.length?`${G.pl[e.from].name} takes back ${e.back.map(t=>PERK[t][0]).join(' and ')}, unused. `:'')+(e.again?who(e.id,'take an extra turn.','takes an extra turn.'):'');case'rot':return e.undo?'':'';}return''};
+ case'turn':return(e.back?.length?`${G.pl[e.from].name} takes back ${e.back.map(t=>PERK[t][0]).join(' and ')}, unused. `:'')+(e.again?who(e.id,'take an extra turn.','takes an extra turn.'):'');case'rot':return e.back?.length?who(e.id,'take back ','takes back ')+e.back.map(t=>PERK[t][0]).join(' and ')+'.':'';}return''};
 const onEv=e=>{if(e.k=='perk'&&phase=='play'){snd.perk();showCard(e)}if(e.k=='move'&&e.got&&phase=='play')later(.95,()=>snd.card());if(e.k=='free'&&e.why&&phase=='play')snd.free();if(e.k=='rot'&&phase=='play')snd.rot();if(e.k=='order'&&!e.tie)later(.4,()=>resetDie0());
  const t=tell(e);if(e.k=='roll'||e.k=='order')note=t;else if(t)note=note?note+' '+t:t;if(e.k=='turn'&&!e.again&&/^[^.!]* rolled a \d\.$/.test(note))note=''};
 const resetDie0=()=>{if(dice.length>1)dice=[dice.find(D=>D.c==G.pl[G.turn].c)||dice[0]]};
@@ -1316,7 +1320,7 @@ const resetDie0=()=>{if(dice.length>1)dice=[dice.find(D=>D.c==G.pl[G.turn].c)||d
 let last=0,beat=0;
 const update=dt=>{DT=dt;clock+=dt;for(let i=0;i<timers.length;)if(timers[i].t<=clock)timers.splice(i,1)[0].f();else i++;
  if(!cur&&Q.length){cur={...Q.shift(),t:0};onEv(cur.ev);if(cur.ev.k=='move'){for(const p of SH.pl)if(p.id==cur.ev.id)p.node=cur.ev.path[0]}uiDirty=true}
- if(cur){cur.t+=dt;if(cur.t>=EV(cur.ev)){const e=cur.ev;SH=cur.g;cur=null;if(!Q.length)begun();else uiDirty=true;if(e.k=='turn'||e.k=='order')sel=-1}}
+ if(cur){cur.t+=dt;if(cur.t>=EV(cur.ev)){const e=cur.ev;SH=cur.g;cur=null;if(!Q.length)begun(e);else uiDirty=true;if(e.k=='turn'||e.k=='order')sel=-1}}
  diceUpdate(dt);if(phase=='menu'&&G&&G.win>=0&&idle())later(2,()=>{if(phase=='menu'&&G.win>=0)demo()});drive();netPump();
  for(const q of parts){q.p=add(q.p,mul(q.v,dt));q.r+=dt*5}parts=parts.filter(q=>q.p[1]>TY);
  if(uiDirty)ui();scene()};
