@@ -72,7 +72,7 @@ details{margin-top:12px;max-width:56ch}summary{cursor:pointer;font-weight:700;pa
 <div id="hud" hidden>
   <div id="seats"></div>
   <div id="tools"><button id="bset" aria-expanded="false" aria-controls="setp"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="8" cy="17" r="2.6" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>Settings</button>
-    <div id="setp" role="group" aria-label="Settings" hidden><button id="bvr2" hidden>Enter VR</button><button id="bcam">Top view</button><button id="bvoice" hidden>Join voice chat</button><button id="benv">Scene</button><button id="bwatch" hidden>VR watch</button><button id="bsnd">Sound on</button><button id="bmus">Music on</button><button id="bmenu">Main menu</button><!-- raise this with every change that goes online: players compare it to see that they have the same version --><p id="ver">Version 1.6</p></div>
+    <div id="setp" role="group" aria-label="Settings" hidden><button id="bvr2" hidden>Enter VR</button><button id="bcam">Top view</button><button id="bvoice" hidden>Join voice chat</button><button id="benv">Scene</button><button id="bwatch" hidden>VR watch</button><button id="bsnd">Sound on</button><button id="bmus">Music on</button><button id="bmenu">Main menu</button><!-- raise this with every change that goes online: players compare it to see that they have the same version --><p id="ver">Version 1.7</p></div>
     <button id="bmic" hidden></button></div>
   <div id="low"><div id="say" role="status"></div><div id="acts"></div>
     <div id="mine"><div id="goal"><canvas id="gi" width="128" height="128"></canvas><div><span id="gk"></span><b class="f" id="gn"></b></div></div><div id="hand" aria-label="Your perk cards"></div></div></div>
@@ -255,6 +255,7 @@ const netTurn=(L,t)=>L.reduce((s,r)=>r.t==t?s+r.d:s,0)&3,/* the ring protects th
  undoes=(G,t,d)=>{const l=netTurn(G.last,t);return l>0&&!G.rots.some(r=>r.t!=t)&&(l+netTurn(G.rots,t)+d&3)==0},banned=(G,t,d)=>!G.arm.rev&&undoes(G,t,d);
 const slots=G=>G.rots.filter(r=>!r.h).length,halves=G=>G.rots.length-slots(G),halfOn=(G,t,d)=>halves(G)<(+G.arm.r180||0)&&G.rots.reduce((s,r)=>r.t==t&&r.d==d?s+(r.h?-1:1):s,0)>0;
 const extraUndo=G=>G.rots.length&&G.rots[G.rots.length-1].x?G.rots[G.rots.length-1]:null;
+const canUndo=G=>G.phase=='turn'&&G.rots.length>0&&(!G.moved||!!extraUndo(G));
 const canRot=(G,id,t,d)=>{const x=extraUndo(G);return G.turn==id&&G.phase=='turn'&&t>=0&&t<16&&(d==1||d==-1)&&!G.locks.some(l=>l.t==t)&&(x?t==x.t&&d==-x.d:!banned(G,t,d)&&(slots(G)<G.maxRot||halfOn(G,t,d)))};
 const canTurn=(G,id,t)=>canRot(G,id,t,1)||canRot(G,id,t,-1),anyTurn=(G,id)=>G.tiles.some((_,t)=>canTurn(G,id,t)),armed=(G,o)=>({...G,arm:{...G.arm,...o}});
 const newTurn=G=>{G.trail=[];G.phase='roll';G.roll=0;G.base=0;G.used=0;G.rots=[];G.maxRot=1;G.arm={};G.moved=false;G.cageOpt=false;G.walls=[];G.borderUsed=false;G.spent=[];G.locks=G.locks.filter(l=>l.by!=G.turn);for(const q of G.pl){delete q.plan;delete q.cd}};
@@ -290,7 +291,7 @@ const actG=(id,a,force)=>{if(!G||G.win>=0||!force&&!idle()||G.turn!=id||G.phase=
   if(t==P_LOCK){if(!(a.n>=0&&a.n<16)||G.locks.some(l=>l.t==a.n))return false;take(G,p,t);G.locks.push({t:a.n,by:id});E({k:'perk',id,t,n:a.n});break}
   take(G,p,t);if(t==P_EXTRA){E({k:'perk',id,t});E(endTurn(G,true));break}const A=G.arm;if(t==P_180)A.r180=(+A.r180||0)+1;if(t==P_WALL)A.wall=(+A.wall||0)+1;if(t==P_BORDER)A.border=1;if(t==P_DOUBLE)A.double=(+A.double||0)+1;if(t==P_REV)A.rev=1;if(t==P_XTILE)G.maxRot++;if([P_DOUBLE,P_WALL,P_BORDER,P_XTILE,P_180].includes(t))G.spent.push(t);E({k:'perk',id,t});break}
  case 'rot':{const t=a.t|0,d=a.d|0;if(!canRot(G,id,t,d))return false;const x=extraUndo(G);if(x){G.rots.pop();rotate(G,t,d);E({k:'rot',t,d,id,undo:1,extra:1})}else{const h=halfOn(G,t,d)?{h:1}:{};const extra=!h&&G.pl[id].human&&slots(G)>=1&&slots(G)<G.maxRot?{x:1}:{};rotate(G,t,d);G.rots.push({t,d,by:id,...h,...extra});E({k:'rot',t,d,id})}break}
- case 'undo':{if(G.phase!='turn'||G.moved||!G.rots.length)return false;const x=extraUndo(G),r=G.rots.pop(),d=r.d==2?2:-r.d;rotate(G,r.t,d);const back=x?[]:unturn(G);E({k:'rot',t:r.t,d,id,undo:1,extra:!!x,back});break}
+ case 'undo':{if(!canUndo(G))return false;const x=extraUndo(G),r=G.rots.pop(),d=r.d==2?2:-r.d;rotate(G,r.t,d);const back=x?[]:unturn(G);E({k:'rot',t:r.t,d,id,undo:1,extra:!!x,back});break}
  case 'move':{if(G.phase!='turn'||!G.rots.length||!canStep(G,id))return false;const n=a.n|0,R=moveReach(G,id);if(!R.ends.has(n))return false;
   /* moving is step by step: walking onto your element stops you there */
   let path=R.path(n);const gn=goalNode(G,p),gi=gn<64?path.indexOf(gn):-1;if(gi>0)path=path.slice(0,gi+1);const to=path[path.length-1],e={k:'move',id,path,got:0,drew:0};
@@ -714,14 +715,14 @@ const acts=()=>{if(phase!='play'||!SH)return[];const o=[];
  if(SH.win>=0&&idle())return[['Play again',()=>start(G.pl.map(({name,human,c,look})=>({name,human,c,look})))],['Menu',toMenu,1]];
  if(!mine())return o;
  const turns=()=>sel<0?[]:[-1,1].filter(d=>canRot(G,view,sel,d)).map(d=>[d<0?'Turn left':'Turn right',()=>play({a:'rot',t:sel,d})]);
- if(mode){const o=[[mode=='turn'?'Move instead':'Cancel',()=>{mode=null;begun()},1]];return mode!='turn'?o:[...turns(),...o,...(G.moved?[]:[['Undo turn',()=>play({a:'undo'}),1]]),['End turn',()=>play({a:'end'}),1]]}
+ if(mode){const o=[[mode=='turn'?'Move instead':'Cancel',()=>{mode=null;begun()},1]];return mode!='turn'?o:[...turns(),...o,...(canUndo(G)?[['Undo turn',()=>play({a:'undo'}),1]]:[]),['End turn',()=>play({a:'end'}),1]]}
  switch(G.phase){case'roll':if(!rolling())o.push(['Roll',()=>humanRoll()]);break;
   case'escape':o.push(['Play Escape',()=>play({a:'escape',use:1})],['Sit this turn out',()=>play({a:'escape',use:0}),1]);break;
   case'extra':o.push(['Play Extra Turn',()=>play({a:'extra',use:1})],['End turn',()=>play({a:'extra',use:0}),1]);break;
   case'turn':if(canCage(G,view))o.push([G.roll==1?'Use the 1 to cage':'Use the 6: cage, then 3 moves',()=>{mode='rcage';begun0()}]);o.push(...turns());
    /* once there are spots to walk to, a tap on a tile means walk: this makes it mean turn */
    if(G.rots.length&&sel<0&&anyTurn(G,view))o.push(['Turn a tile',()=>{mode='turn';begun0()}]);
-   if(G.rots.length&&!G.moved)o.push(['Undo turn',()=>play({a:'undo'}),1]);if(G.rots.length)o.push(['End turn',()=>play({a:'end'}),1]);break}
+   if(canUndo(G))o.push(['Undo turn',()=>play({a:'undo'}),1]);if(G.rots.length)o.push(['End turn',()=>play({a:'end'}),1]);break}
  return o};
 const begun0=()=>{say(prompt());uiDirty=true};
 const usePerk=t=>{audio();if(!mine()||!usable(G,view,t))return snd.no();if(t==P_CAGE){mode='cage';return begun0()}if(t==P_LOCK){mode='lock';return begun0()}if(play({a:'perk',t}))begun0()};
